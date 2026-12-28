@@ -1,15 +1,19 @@
 import { Routes } from '@angular/router';
 
-import { MessagePage } from '../../shared/message-page';
+import { ProductPage } from './product-page';
+import { Products } from './products';
+import { ProductsPage } from './products-page';
+
+const canDeactivate = [(page: ProductPage) => page.canLeave()];
 
 export default [
   {
     path: '',
-    title: 'Products',
-    component: MessagePage,
-    data: {
-      heading: 'Products',
-      text: 'Products can be added and edited here. This page comes in phase 4.',
-    },
+    providers: [Products],
+    children: [
+      { path: '', title: 'Products', component: ProductsPage },
+      { path: 'new', title: 'Add a product', component: ProductPage, canDeactivate },
+      { path: ':productId', title: 'Edit a product', component: ProductPage, canDeactivate },
+    ],
   },
 ] satisfies Routes;

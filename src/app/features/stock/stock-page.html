@@ -1,0 +1,97 @@
+<header>
+  <h1>Stock</h1>
+  <button matButton="outlined" type="button" (click)="stock.reload()">Refresh</button>
+</header>
+
+<div class="filters">
+  <app-search-field
+    label="Search by name"
+    [value]="search() ?? ''"
+    (searched)="searchFor($event)"
+  />
+  <mat-form-field class="limit" subscriptSizing="dynamic">
+    <mat-label>Low stock limit</mat-label>
+    <input
+      matInput
+      inputmode="numeric"
+      autocomplete="off"
+      #limitField
+      [value]="limit()"
+      (change)="changeLimit(limitField)"
+    />
+  </mat-form-field>
+  <mat-checkbox [checked]="onlyLow()" (change)="showOnlyLow($event.checked)">
+    Only low stock
+  </mat-checkbox>
+</div>
+
+<div class="loading">
+  @if (stock.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the stock" />
+  }
+</div>
+@if (error(); as text) {
+  <app-error-message [text]="text" (retry)="stock.reload()" />
+}
+
+@if (items(); as all) {
+  @if (shown().length) {
+    <div class="table">
+      <table
+        mat-table
+        [dataSource]="shown()"
+        matSort
+        [matSortActive]="sort().active"
+        [matSortDirection]="sort().direction"
+        matSortDisableClear
+        (matSortChange)="sort.set($event)"
+        aria-label="Stock of each product"
+      >
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Product</th>
+          <td mat-cell *matCellDef="let item" class="name">
+            @if (isAdmin()) {
+              <a [routerLink]="['/products', item.productId]">{{ item.name }}</a>
+            } @else {
+              {{ item.name }}
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="shelf">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header arrowPosition="before">
+            On the shelf
+          </th>
+          <td mat-cell *matCellDef="let item">{{ item.quantityInStock }}</td>
+        </ng-container>
+        <ng-container matColumnDef="reserved">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header arrowPosition="before">Reserved</th>
+          <td mat-cell *matCellDef="let item">{{ item.quantityReserved }}</td>
+        </ng-container>
+        <ng-container matColumnDef="free">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header arrowPosition="before">Free</th>
+          <td mat-cell *matCellDef="let item">
+            <strong>{{ item.quantityAvailable }}</strong>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="level">
+          <th mat-header-cell *matHeaderCellDef>State</th>
+          <td mat-cell *matCellDef="let item">
+            <app-stock-label [free]="item.quantityAvailable" />
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    </div>
+    <app-pages
+      label="Pages of the stock"
+      [total]="matching().length"
+      [page]="pageNumber()"
+      [pageSize]="pageSize"
+    />
+  } @else if (all.length) {
+    <p>No products match.</p>
+  } @else {
+    <p>There are no products yet.</p>
+  }
+}

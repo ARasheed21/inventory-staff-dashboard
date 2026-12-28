@@ -1,0 +1,87 @@
+<form [formRoot]="productForm">
+  <div role="alert" class="message">
+    @if (message()) {
+      <p>{{ message() }}</p>
+    }
+    @if (clashes().length) {
+      <ul>
+        @for (clash of clashes(); track clash.label) {
+          <li>
+            {{ clash.label }}: now “{{ clash.now }}” on the server, before it was “{{
+              clash.before
+            }}”. Saving replaces it with yours.
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <mat-form-field>
+    <mat-label>{{ labels.name }}</mat-label>
+    <input matInput [formField]="productForm.name" autocomplete="off" />
+    <mat-error>{{ productForm.name().errors()[0]?.message }}</mat-error>
+  </mat-form-field>
+
+  <mat-form-field>
+    <mat-label>{{ labels.description }}</mat-label>
+    <textarea matInput rows="3" [formField]="productForm.description"></textarea>
+    <mat-error>{{ productForm.description().errors()[0]?.message }}</mat-error>
+  </mat-form-field>
+
+  <mat-form-field>
+    <mat-label>{{ labels.category }}</mat-label>
+    <input
+      matInput
+      [formField]="productForm.category"
+      autocomplete="off"
+      list="product-categories"
+    />
+    <mat-error>{{ productForm.category().errors()[0]?.message }}</mat-error>
+  </mat-form-field>
+  <datalist id="product-categories">
+    @for (category of categories(); track category) {
+      <option [value]="category"></option>
+    }
+  </datalist>
+
+  <div class="price">
+    <mat-form-field>
+      <mat-label>{{ labels.price }}</mat-label>
+      <input matInput [formField]="productForm.price" inputmode="decimal" autocomplete="off" />
+      <mat-error>{{ productForm.price().errors()[0]?.message }}</mat-error>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>{{ labels.currency }}</mat-label>
+      <input
+        matInput
+        [formField]="productForm.currency"
+        autocapitalize="characters"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <mat-error>{{ productForm.currency().errors()[0]?.message }}</mat-error>
+    </mat-form-field>
+  </div>
+
+  <mat-form-field>
+    <mat-label>{{ labels.quantityInStock }}</mat-label>
+    <input
+      matInput
+      [formField]="productForm.quantityInStock"
+      inputmode="numeric"
+      autocomplete="off"
+    />
+    @if (reserved()) {
+      <mat-hint>{{ reserved() }} of them are reserved by unpaid orders</mat-hint>
+    }
+    <mat-error>{{ productForm.quantityInStock().errors()[0]?.message }}</mat-error>
+  </mat-form-field>
+
+  <button
+    matButton="filled"
+    type="submit"
+    [disabled]="productForm().submitting() || (!!product() && unchanged())"
+  >
+    {{ productForm().submitting() ? 'Saving…' : 'Save' }}
+  </button>
+</form>

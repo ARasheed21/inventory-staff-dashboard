@@ -69,14 +69,12 @@
       } @else {
         <p>{{ current().empty }}</p>
       }
-      @if (orders.content.length && orders.total > pageSize) {
-        <mat-paginator
-          [length]="orders.total"
-          [pageIndex]="pageNumber() - 1"
+      @if (orders.content.length) {
+        <app-pages
+          label="Pages of the queue"
+          [total]="orders.total"
+          [page]="pageNumber()"
           [pageSize]="pageSize"
-          hidePageSize
-          (page)="turnTo($event)"
-          aria-label="Pages of the queue"
         />
       }
     }

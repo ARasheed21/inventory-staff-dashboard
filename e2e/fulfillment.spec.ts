@@ -1,14 +1,6 @@
 import { APIRequestContext, expect, Page, WebSocketRoute } from '@playwright/test';
 
-import { API, logIn, test } from './support';
-
-async function tokenOf(request: APIRequestContext, account: string) {
-  const answer = await request.post(`${API}/auth/login`, {
-    data: { username: account, password: account },
-  });
-  const { accessToken } = (await answer.json()) as { accessToken: string };
-  return { Authorization: `Bearer ${accessToken}` };
-}
+import { API, logIn, test, tokenOf } from './support';
 
 /** An admin adds two products, and a customer orders and pays for them. Answers with the id of the order. */
 async function payForAnOrder(request: APIRequestContext): Promise<string> {

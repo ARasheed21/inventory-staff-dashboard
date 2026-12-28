@@ -1,0 +1,77 @@
+<section aria-labelledby="photos-heading">
+  <h2 id="photos-heading">Photos</h2>
+  <p class="hint">
+    Up to {{ maxPhotos }}. Customers see the first one in the catalog. Changes are saved at once.
+  </p>
+  <p role="alert" class="message">{{ message() }}</p>
+
+  @if (photos().length) {
+    <ol>
+      @for (image of photos(); track image.id; let i = $index) {
+        <li>
+          <img [src]="address(image)" [alt]="'Photo ' + (i + 1)" />
+          @if (i === 0) {
+            <span class="cover">Cover</span>
+          }
+          <div class="actions">
+            <button
+              matButton
+              type="button"
+              [disabled]="i === 0 || !!saving()"
+              disabledInteractive
+              [attr.aria-label]="'Move photo ' + (i + 1) + ' forward'"
+              (click)="move(i, -1)"
+            >
+              ←
+            </button>
+            <button
+              matButton
+              type="button"
+              [disabled]="i === photos().length - 1 || !!saving()"
+              disabledInteractive
+              [attr.aria-label]="'Move photo ' + (i + 1) + ' back'"
+              (click)="move(i, 1)"
+            >
+              →
+            </button>
+            <button
+              matButton
+              type="button"
+              [disabled]="!!saving()"
+              disabledInteractive
+              [attr.aria-label]="'Delete photo ' + (i + 1)"
+              (click)="remove(image, i)"
+            >
+              Delete
+            </button>
+          </div>
+        </li>
+      }
+    </ol>
+  } @else {
+    <p>No photos yet.</p>
+  }
+
+  <div class="add">
+    <input
+      #file
+      hidden
+      type="file"
+      aria-label="Photo file"
+      [accept]="accepted"
+      (change)="add(file)"
+    />
+    <button
+      matButton="outlined"
+      type="button"
+      [disabled]="photos().length >= maxPhotos || !!saving()"
+      disabledInteractive
+      (click)="saving() || photos().length >= maxPhotos || file.click()"
+    >
+      Add a photo
+    </button>
+    @if (saving() === 'photo') {
+      <mat-spinner diameter="24" aria-label="Uploading the photo" />
+    }
+  </div>
+</section>

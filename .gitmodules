@@ -1,0 +1,4 @@
+[submodule "contracts"]
+	path = contracts
+	url = https://github.com/ARasheed21/inventory-shared-contracts.git
+	branch = master

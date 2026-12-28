@@ -1,4 +1,4 @@
-import { APIRequestContext, expect, Page } from '@playwright/test';
+import { APIRequestContext, expect, Page, WebSocketRoute } from '@playwright/test';
 
 import { API, logIn, test } from './support';
 
@@ -85,6 +85,49 @@ test('a worker packs a paid order, ships it and delivers it', async ({ page, req
 
   await page.getByRole('tab', { name: 'Delivered' }).click();
   await expect(inQueue).toBeVisible();
+});
+
+test('a paid order arrives while the queue is open', async ({ page, request }) => {
+  await page.goto('/');
+  await logIn(page, 'warehouse');
+  await expect(page.getByText('Live', { exact: true })).toBeVisible();
+  const id = await payForAnOrder(request);
+
+  const inQueue = page.getByRole('link', { name: nameOf(id) });
+  await expect(inQueue).toBeVisible();
+
+  // A colleague ships it from another computer
+  const colleague = await tokenOf(request, 'admin');
+  await request.post(`${API}/orders/${id}/ship`, { headers: colleague });
+  await expect(inQueue).toHaveCount(0);
+});
+
+test('a lost connection is shown, and the missed order arrives when it is back', async ({
+  page,
+  request,
+}) => {
+  let broken = false;
+  const lines: WebSocketRoute[] = [];
+  await page.routeWebSocket(/\/api\/ws\//, async (line) => {
+    if (broken) {
+      await line.close();
+    } else {
+      line.connectToServer();
+      lines.push(line);
+    }
+  });
+  await page.goto('/');
+  await logIn(page, 'warehouse');
+  await expect(page.getByText('Live', { exact: true })).toBeVisible();
+
+  broken = true;
+  await Promise.all(lines.map((line) => line.close()));
+  await expect(page.getByText('No live connection')).toBeVisible();
+  const id = await payForAnOrder(request);
+
+  broken = false;
+  await expect(page.getByText('Live', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('link', { name: nameOf(id) })).toBeVisible();
 });
 
 test('two workers ship the same order, and the second one is told', async ({ page, request }) => {

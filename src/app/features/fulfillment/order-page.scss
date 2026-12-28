@@ -2,6 +2,11 @@
   display: block;
 }
 
+// Has its place all the time, so that nothing moves when it appears
+.loading {
+  height: 4px;
+}
+
 article {
   max-width: 640px;
   padding: var(--spacing-lg);

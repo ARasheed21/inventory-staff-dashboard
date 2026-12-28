@@ -2,10 +2,12 @@ import { Location } from '@angular/common';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { NEVER } from 'rxjs';
 
 import { App } from './app';
 import { appConfig } from './app.config';
 import { StoredLogin } from './core/auth/stored-login';
+import { LiveOrders } from './core/live/live-orders';
 
 const API = 'http://localhost:8080/api';
 const TOKENS = { accessToken: 'access', refreshToken: 'refresh-1', expiresIn: 900 };
@@ -18,7 +20,11 @@ describe('App', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [...appConfig.providers, provideHttpClientTesting()],
+      providers: [
+        ...appConfig.providers,
+        provideHttpClientTesting(),
+        { provide: LiveOrders, useValue: { state: () => 'connecting', changes: NEVER } },
+      ],
     });
   });
 

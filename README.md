@@ -12,8 +12,8 @@ Built with Angular 22: signals, Signal Forms, Angular Material, Vitest and Playw
 | ----- | ----------------------------------------------------------- | ----- |
 | 1     | Log in, stay logged in, menu by role, log out               | Built |
 | 2     | Order queue, pack an order, mark it as shipped or delivered | Built |
-| 3     | Paid orders arrive without a reload                         | Next  |
-| 4     | Products, photos and stock                                  |       |
+| 3     | Paid orders arrive without a reload                         | Built |
+| 4     | Products, photos and stock                                  | Next  |
 | 5     | All orders and their history                                |       |
 
 ## Run it
@@ -51,7 +51,7 @@ The first `npm run e2e` needs `npx playwright install chromium`.
 ```text
 src/app/
   api/        generated from the contract, never edited by hand
-  core/       login, guards, interceptor, menu, error messages
+  core/       login, guards, interceptor, live connection, menu, error messages
   shared/     small components that every feature may use
   features/   one folder per part of the app, loaded when it is opened
 contracts/    the shared API contract, a Git submodule
@@ -69,6 +69,16 @@ docs/learning what each phase teaches about Angular
 There are no paid orders after a fresh start. Pay for one in the customer app, or run `npm run e2e`, which leaves some
 behind.
 
+## How the live queue works
+
+- While the queue is open, the app is connected to the backend over a WebSocket and hears which order was paid,
+  cancelled, shipped or delivered.
+- A message is only a hint: the page loads its data again. It also does so after every connect, because messages from
+  before are not repeated.
+- Without a connection, the page says so, loads every 30 seconds and keeps trying to connect. Heartbeats from the
+  server show that a silent connection is still alive.
+- When the server refuses the access token, `Session` renews it before the next attempt.
+
 ## How the login works
 
 - The access token stays in memory. The refresh token is in `localStorage`, so a reload does not log anyone out.
@@ -77,5 +87,5 @@ behind.
   the app itself.
 - `GET /auth/me` decides the menu and the pages. The server checks every request again.
 
-The address of the backend is in `src/app/app.config.ts` and in the Content Security Policy. The release build of
+The address of the backend is in `src/app/app.config.ts` and, for requests and for the WebSocket, in the Content Security Policy. The release build of
 phase 5 will make it a setting.

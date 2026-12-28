@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, resource, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatListModule } from '@angular/material/list';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
@@ -57,6 +58,7 @@ export class QueuePage {
     return Number.isInteger(number) && number > 0 ? number : 1;
   });
   protected readonly orderIsOpen = signal(false);
+  protected readonly liveState = this.#orders.liveState;
 
   protected readonly queue = resource({
     params: () => ({
@@ -76,6 +78,13 @@ export class QueuePage {
   });
 
   protected readonly orderName = orderName;
+
+  constructor() {
+    this.#orders
+      .changes()
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.#orders.queueChanged());
+  }
 
   protected unitsOf(order: OrderResponse): string {
     return units(order.items.reduce((sum, item) => sum + item.quantity, 0));

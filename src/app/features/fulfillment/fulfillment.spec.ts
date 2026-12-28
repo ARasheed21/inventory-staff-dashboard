@@ -1,12 +1,15 @@
 import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { Subject } from 'rxjs';
 
 import { provideApiConfiguration } from '../../api/api-configuration';
 import { OrderResponse } from '../../api/models/order-response';
+import { LiveOrders, LiveState } from '../../core/live/live-orders';
 import fulfillmentRoutes from './fulfillment.routes';
 
 const API = 'http://localhost:8080/api';
@@ -34,8 +37,11 @@ const SECOND = '81cd0000-bbbb';
 describe('Fulfillment', () => {
   let http: HttpTestingController;
   let harness: RouterTestingHarness;
+  const liveState = signal<LiveState>('offline');
+  const changes = new Subject<string | null>();
 
   beforeEach(async () => {
+    liveState.set('offline');
     TestBed.configureTestingModule({
       providers: [
         provideRouter(
@@ -48,6 +54,7 @@ describe('Fulfillment', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideApiConfiguration(API),
+        { provide: LiveOrders, useValue: { state: liveState, changes } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -225,6 +232,91 @@ describe('Fulfillment', () => {
       await vi.waitFor(() => expect(listed()[0]).toContain('81cd0000'));
       await harness.fixture.whenStable();
       expect(listed()).toHaveLength(1);
+    });
+  });
+
+  describe('live', () => {
+    const saysLive = () =>
+      [...page().querySelectorAll('header span')].some((span) => span.textContent === 'Live');
+
+    it('shows a paid order that arrives, without a hand on the page', async () => {
+      liveState.set('live');
+      await openQueue([order(FIRST)]);
+      changes.next(SECOND);
+      const reload = await queueRequest('PAID');
+      expect(listed()).toHaveLength(1);
+      reload.flush(pageOf([order(FIRST), order(SECOND)]));
+
+      await vi.waitFor(() => expect(listed()).toHaveLength(2));
+      expect(listed()[1]).toContain('81cd0000');
+    });
+
+    it('loads once for many messages', async () => {
+      await openQueue([order(FIRST)]);
+      for (let i = 0; i < 10; i++) {
+        changes.next(`order-${i}`);
+      }
+
+      // Fails when there is more than one
+      (await queueRequest('PAID')).flush(pageOf([order(SECOND)]));
+      await vi.waitFor(() => expect(listed()[0]).toContain('81cd0000'));
+    });
+
+    it('says how the connection is doing, and offers to refresh without one', async () => {
+      liveState.set('connecting');
+      await openQueue([order(FIRST)]);
+      expect(text()).not.toContain('No live connection');
+      expect(saysLive()).toBe(false);
+
+      liveState.set('live');
+      await vi.waitFor(() => expect(saysLive()).toBe(true));
+      expect(button('Refresh')).toBeUndefined();
+
+      liveState.set('offline');
+      await see('No live connection. The queue loads every 30 seconds.');
+      expect(saysLive()).toBe(false);
+      expect(button('Refresh')).toBeTruthy();
+    });
+
+    it('shows that a colleague shipped the open order', async () => {
+      await openOrder(order(FIRST));
+      tickAll();
+      changes.next(FIRST);
+      (await queueRequest('PAID')).flush(pageOf([order(SECOND)]));
+      (await orderRequest(FIRST)).flush(order(FIRST, 'SHIPPED'));
+
+      await vi.waitFor(() => expect(button('Mark as delivered')).toBeTruthy());
+    });
+
+    it('does not load the open order when another one changes', async () => {
+      await openOrder(order(FIRST));
+      changes.next(SECOND);
+      (await queueRequest('PAID')).flush(pageOf([order(FIRST)]));
+
+      // http.verify() fails when the order was requested too
+      await vi.waitFor(() => expect(listed()).toHaveLength(1));
+    });
+
+    it('keeps the ticks when the order is loaded again and still waits for shipping', async () => {
+      await openOrder(order(FIRST));
+      tickAll();
+      await see('1 of 1 products packed');
+      changes.next(null);
+      (await queueRequest('PAID')).flush(pageOf([order(FIRST)]));
+      const reload = await orderRequest(FIRST);
+      expect(button('Mark as shipped').disabled).toBe(false);
+      reload.flush(order(FIRST));
+
+      await vi.waitFor(() => expect(page().querySelector('mat-progress-bar')).toBeNull());
+      expect(text()).toContain('1 of 1 products packed');
+    });
+
+    it('stops loading when the page is left', async () => {
+      await openQueue([order(FIRST)]);
+      changes.next(SECOND);
+      await harness.navigateByUrl('/elsewhere');
+
+      expect(changes.observed).toBe(false);
     });
   });
 

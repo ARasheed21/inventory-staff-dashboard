@@ -1,0 +1,30 @@
+<mat-toolbar class="top">
+  <span class="name">Inventory staff</span>
+  <span class="user">
+    <strong>{{ user()?.username }}</strong>
+    <span class="role">{{ roleName() }}</span>
+  </span>
+  <button matButton="outlined" type="button" (click)="logout()">Log out</button>
+</mat-toolbar>
+
+<nav class="menu" aria-label="Main">
+  <mat-nav-list>
+    @for (item of menu(); track item.path) {
+      <a
+        mat-list-item
+        [routerLink]="['/', item.path]"
+        routerLinkActive
+        #link="routerLinkActive"
+        [activated]="link.isActive"
+        ariaCurrentWhenActive="page"
+      >
+        <app-icon matListItemIcon [path]="item.icon" />
+        <span matListItemTitle>{{ item.label }}</span>
+      </a>
+    }
+  </mat-nav-list>
+</nav>
+
+<main class="page">
+  <router-outlet />
+</main>

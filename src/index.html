@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Inventory staff</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!--
+      The refresh token is in localStorage, so no foreign script may ever run here.
+      connect-src: the backend, and the reload connection of `npm start`.
+      Angular Material adds style elements, which needs 'unsafe-inline' for styles only.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="
+        default-src 'self';
+        script-src 'self';
+        style-src 'self' 'unsafe-inline';
+        img-src 'self' data:;
+        connect-src 'self' http://localhost:8080 ws://localhost:3000;
+        object-src 'none';
+        base-uri 'self';
+        form-action 'self'
+      "
+    />
+    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
+</html>

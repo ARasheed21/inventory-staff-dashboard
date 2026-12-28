@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Check that the API code matches the contract
+        run: |
+          npm run api
+          git add --intent-to-add src/app/api
+          git diff --exit-code src/app/api
+
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm test -- --watch=false
+      - run: npm run build
+
+  journeys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      # The backend version that publishes the contract in `contracts/`. Move both together.
+      - uses: actions/checkout@v7
+        with:
+          repository: ARasheed21/Inventory-Management-System
+          ref: d16857f2d6ceb7fbf11fbceb4d8052ad2856f7ad
+          path: backend
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      # In-memory database with the demo accounts
+      - name: Start the backend
+        working-directory: backend
+        run: |
+          mvn -q -B -DskipTests package
+          nohup java -jar "$(ls target/*.jar | head -n 1)" --spring.profiles.active=dev,local > ../backend.log 2>&1 &
+          curl --silent --fail --retry 60 --retry-delay 2 --retry-all-errors http://localhost:8080/api/health
+
+      - run: npm run e2e
+
+      - name: Show the backend log
+        if: failure()
+        run: tail -n 200 backend.log
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7

@@ -12,10 +12,11 @@ import { describeError } from '../../core/errors/describe-error';
 import { lastValue } from '../../core/last-value';
 import { toPageNumber } from '../../core/page-number';
 import { ErrorMessage } from '../../shared/error-message';
+import { LiveHeading } from '../../shared/live-heading';
+import { orderName } from '../../shared/order-name';
 import { Pages } from '../../shared/pages';
+import { units } from '../../shared/units';
 import { FulfillmentOrders, PAGE_SIZE } from './fulfillment-orders';
-import { orderName } from './order-name';
-import { units } from './units';
 
 const LISTS = [
   { name: 'to-ship', label: 'To ship', status: 'PAID', empty: 'No orders to ship.' },
@@ -29,6 +30,7 @@ const LISTS = [
   imports: [
     DatePipe,
     ErrorMessage,
+    LiveHeading,
     MatButtonModule,
     MatListModule,
     MatProgressBarModule,
@@ -55,7 +57,6 @@ export class QueuePage {
   );
   protected readonly pageNumber = computed(() => toPageNumber(this.page()));
   protected readonly orderIsOpen = signal(false);
-  protected readonly liveState = this.#orders.liveState;
 
   protected readonly queue = resource({
     params: () => ({

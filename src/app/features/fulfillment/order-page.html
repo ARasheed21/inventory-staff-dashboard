@@ -44,15 +44,7 @@
     </ul>
 
     <h3>Deliver to</h3>
-    <address>
-      @let to = order.shippingAddress;
-      <span>{{ to.street }}</span>
-      <span>{{ to.postalCode }} {{ to.city }}</span>
-      @if (to.state) {
-        <span>{{ to.state }}</span>
-      }
-      <span>{{ country(to.country) }}</span>
-    </address>
+    <app-delivery-address [address]="order.shippingAddress" />
 
     @if (order.status === 'PAID') {
       <p class="progress" role="status">

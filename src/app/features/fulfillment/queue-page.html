@@ -1,20 +1,7 @@
 <section class="queue" [class.behind]="orderIsOpen()" aria-labelledby="queue-heading">
-  <header>
+  <app-live-heading name="The queue" (refresh)="refresh()">
     <h1 id="queue-heading">Order queue</h1>
-    @if (liveState() === 'live') {
-      <span class="live">Live</span>
-    }
-  </header>
-  <div class="connection">
-    <p role="status">
-      @if (liveState() === 'offline') {
-        No live connection. The queue loads every 30 seconds.
-      }
-    </p>
-    @if (liveState() === 'offline') {
-      <button matButton type="button" (click)="refresh()">Refresh</button>
-    }
-  </div>
+  </app-live-heading>
 
   <nav mat-tab-nav-bar [tabPanel]="panel" aria-label="Lists">
     @for (item of lists; track item.name) {

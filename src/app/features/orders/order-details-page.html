@@ -1,0 +1,101 @@
+<a matButton routerLink="/orders" queryParamsHandling="preserve">Back to all orders</a>
+
+<app-live-heading name="The order" (refresh)="refresh()">
+  <h1 [title]="orderId()">{{ orderName(orderId()) }}</h1>
+</app-live-heading>
+<div class="loading">
+  @if (loadedOrder.isLoading() || loadedHistory.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the order" />
+  }
+</div>
+
+@if (notFound()) {
+  <p role="alert">This order does not exist.</p>
+} @else {
+  @if (orderError(); as error) {
+    <app-error-message [text]="describeError(error)" (retry)="refresh()" />
+  }
+  <div class="parts">
+    @if (order(); as order) {
+      <section aria-labelledby="content">
+        <header>
+          <h2 id="content">What was ordered</h2>
+          <app-status-label [status]="order.status" />
+        </header>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Product</th>
+              <th scope="col" class="number">Units</th>
+              <th scope="col" class="number">Each</th>
+              <th scope="col" class="number">Together</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of order.items; track $index) {
+              <tr>
+                <td class="name">{{ item.productName }}</td>
+                <td class="number">{{ item.quantity }}</td>
+                <td class="number">{{ item.unitPrice | currency: order.currency }}</td>
+                <td class="number">
+                  {{ item.unitPrice * item.quantity | currency: order.currency }}
+                </td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" colspan="3">Total</th>
+              <td class="number">{{ order.totalAmount | currency: order.currency }}</td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <dl>
+          <dt>Customer</dt>
+          <dd>
+            <a routerLink="/orders" [queryParams]="{ customer: order.customerId }">{{
+              order.customerId
+            }}</a>
+          </dd>
+          <dt>Placed</dt>
+          <dd>{{ order.createdAt | date: 'MMM d, y, HH:mm' }}</dd>
+          @if (order.status === 'PENDING') {
+            <dt>Reserved until</dt>
+            <dd>{{ order.reservedUntil | date: 'MMM d, y, HH:mm' }}</dd>
+          }
+          <dt>Deliver to</dt>
+          <dd><app-delivery-address [address]="order.shippingAddress" /></dd>
+        </dl>
+        @if (queue(); as queryParams) {
+          <a
+            matButton="outlined"
+            [routerLink]="['/fulfillment', order.id]"
+            [queryParams]="queryParams"
+            >Open in the order queue</a
+          >
+        }
+      </section>
+    }
+    @if (order()) {
+      <section aria-labelledby="history">
+        <h2 id="history">History</h2>
+        @if (historyError(); as error) {
+          <app-error-message [text]="describeError(error)" (retry)="refresh()" />
+        }
+        @if (history(); as entries) {
+          @if (entries.length) {
+            <app-history
+              label="Changes, oldest first"
+              added="Placed"
+              [entries]="entries"
+              [fields]="fields"
+            />
+          } @else {
+            <p>There is no history of this order.</p>
+          }
+        }
+      </section>
+    }
+  </div>
+}

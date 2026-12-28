@@ -5,6 +5,7 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "build:release": "node scripts/release.mjs",
     "test": "ng test",
     "lint": "eslint .",
     "format": "prettier --write .",

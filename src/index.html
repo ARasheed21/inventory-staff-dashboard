@@ -9,6 +9,7 @@
       The refresh token is in localStorage, so no foreign script may ever run here.
       img-src: product photos come from the backend.
       connect-src: the backend, also for live messages, and the reload connection of `npm start`.
+      scripts/release.mjs writes the real address of the backend over the ones of localhost.
       Angular Material adds style elements, which needs 'unsafe-inline' for styles only.
     -->
     <meta

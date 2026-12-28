@@ -17,7 +17,15 @@
   }
   @if (product.hasValue()) {
     @let loaded = product.value();
-    <h1>{{ loaded.name }}</h1>
+    <header>
+      <h1>{{ loaded.name }}</h1>
+      <a
+        matButton="outlined"
+        [routerLink]="['/products', loaded.id, 'history']"
+        queryParamsHandling="preserve"
+        >History</a
+      >
+    </header>
     <div class="parts">
       <app-product-form [product]="loaded" (loaded)="product.set($event)" />
       <app-product-photos [productId]="loaded.id" [images]="loaded.images" />

@@ -1,5 +1,5 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { auditTime, filter, Observable } from 'rxjs';
+import { Observable } from 'rxjs';
 
 import { Api } from '../../api/api';
 import { deliverOrder } from '../../api/fn/orders/deliver-order';
@@ -8,12 +8,10 @@ import { fulfillmentQueue } from '../../api/fn/orders/fulfillment-queue';
 import { shipOrder } from '../../api/fn/orders/ship-order';
 import { OrderListResponse } from '../../api/models/order-list-response';
 import { OrderResponse } from '../../api/models/order-response';
+import { collectChanges } from '../../core/live/collect-changes';
 import { LiveOrders } from '../../core/live/live-orders';
 
 export const PAGE_SIZE = 20;
-
-/** Messages often come together, for example after a reconnect. They make one request. */
-const COLLECT_MS = 300;
 
 /** The orders that the warehouse works on. */
 @Injectable()
@@ -25,15 +23,9 @@ export class FulfillmentOrders {
   /** Changes when the queue may be out of date. */
   readonly revision = this.#revision.asReadonly();
 
-  /** How the live connection is doing. There is one while somebody listens to `changes`. */
-  readonly liveState = this.#live.state;
-
   /** Emits when the server says that this order, or without an id any order, may have changed. */
   changes(orderId?: () => string): Observable<unknown> {
-    return this.#live.changes.pipe(
-      filter((changed) => !orderId || !changed || changed === orderId()),
-      auditTime(COLLECT_MS),
-    );
+    return this.#live.changes.pipe(collectChanges(orderId));
   }
 
   queueChanged(): void {

@@ -1,46 +1,15 @@
 import { APIRequestContext, expect, Page, WebSocketRoute } from '@playwright/test';
 
-import { API, logIn, test, tokenOf } from './support';
+import { change, logIn, nameOf, placeOrder, test } from './support';
 
-/** An admin adds two products, and a customer orders and pays for them. Answers with the id of the order. */
 async function payForAnOrder(request: APIRequestContext): Promise<string> {
-  const admin = await tokenOf(request, 'admin');
-  const customer = await tokenOf(request, 'customer');
-  const items = [];
-  for (const [name, quantity] of [
+  const id = await placeOrder(request, [
     ['Desk lamp', 2],
     ['Notebook', 1],
-  ] as const) {
-    const product = await request.post(`${API}/inventory/products`, {
-      headers: admin,
-      data: {
-        name,
-        price: '10.00',
-        currency: 'USD',
-        quantityInStock: 10,
-      },
-    });
-    expect(product.ok(), await product.text()).toBe(true);
-    const { id } = (await product.json()) as { id: string };
-    items.push({ productId: id, quantity });
-  }
-  const placed = await request.post(`${API}/orders`, {
-    headers: customer,
-    data: {
-      customerId: 'customer',
-      items,
-      shippingAddress: { street: 'Tahrir 1', city: 'Cairo', country: 'EG' },
-    },
-  });
-  expect(placed.ok(), await placed.text()).toBe(true);
-  const { id } = (await placed.json()) as { id: string };
-  expect((await request.post(`${API}/orders/${id}/payment`, { headers: customer })).ok()).toBe(
-    true,
-  );
+  ]);
+  await change(request, id, 'payment', 'customer');
   return id;
 }
-
-const nameOf = (id: string) => `Order ${id.slice(0, 8)}`;
 
 async function packAndShip(page: Page): Promise<void> {
   await page.getByRole('checkbox', { name: 'Desk lamp' }).check();
@@ -89,8 +58,7 @@ test('a paid order arrives while the queue is open', async ({ page, request }) =
   await expect(inQueue).toBeVisible();
 
   // A colleague ships it from another computer
-  const colleague = await tokenOf(request, 'admin');
-  await request.post(`${API}/orders/${id}/ship`, { headers: colleague });
+  await change(request, id, 'ship', 'admin');
   await expect(inQueue).toHaveCount(0);
 });
 
@@ -130,8 +98,7 @@ test('two workers ship the same order, and the second one is told', async ({ pag
   await logIn(page, 'warehouse');
   await expect(page.getByRole('heading', { name: nameOf(id) })).toBeVisible();
 
-  const colleague = await tokenOf(request, 'admin');
-  await request.post(`${API}/orders/${id}/ship`, { headers: colleague });
+  await change(request, id, 'ship', 'admin');
   await packAndShip(page);
 
   await expect(page.getByText(`${nameOf(id)} was changed by someone else`)).toBeVisible();

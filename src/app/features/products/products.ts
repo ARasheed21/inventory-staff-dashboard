@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 
 import { Api } from '../../api/api';
+import { productHistory } from '../../api/fn/audit/product-history';
 import { createProduct } from '../../api/fn/inventory/create-product';
 import { getProduct } from '../../api/fn/inventory/get-product';
 import { listCategories } from '../../api/fn/inventory/list-categories';
@@ -9,6 +10,7 @@ import { updateProduct } from '../../api/fn/inventory/update-product';
 import { addImage } from '../../api/fn/product-photos/add-image';
 import { deleteImage } from '../../api/fn/product-photos/delete-image';
 import { reorderImages } from '../../api/fn/product-photos/reorder-images';
+import { AuditHistoryPage } from '../../api/models/audit-history-page';
 import { CreateProductRequest } from '../../api/models/create-product-request';
 import { ProductImageResponse } from '../../api/models/product-image-response';
 import { ProductListResponse } from '../../api/models/product-list-response';
@@ -33,6 +35,11 @@ export class Products {
 
   get(id: string): Promise<ProductResponse> {
     return this.#api.invoke(getProduct, { id });
+  }
+
+  /** One page of the changes, newest first. The first page is 0. */
+  history(id: string, page: number): Promise<AuditHistoryPage> {
+    return this.#api.invoke(productHistory, { id, page, size: PAGE_SIZE });
   }
 
   add(product: CreateProductRequest): Promise<ProductResponse> {

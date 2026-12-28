@@ -8,6 +8,13 @@ export interface AuditEntryResponse {
   author?: string;
 
   /**
+   * The fields as they were before the change. Null for the first entry
+   */
+  previous?: {
+    [key: string]: any;
+  };
+
+  /**
    * Number of the change, higher is later
    */
   revision: number;

@@ -3,6 +3,13 @@ h1 {
   overflow-wrap: anywhere;
 }
 
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+
 .loading {
   height: 4px;
 }

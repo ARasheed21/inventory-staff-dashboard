@@ -1,0 +1,62 @@
+h1 {
+  margin: 0;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+  margin: var(--spacing-md) 0 var(--spacing-sm);
+
+  app-search-field {
+    flex: 1 1 240px;
+    max-width: 360px;
+  }
+}
+
+.loading {
+  height: 4px;
+}
+
+.table {
+  overflow-x: auto;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--radius-lg);
+}
+
+a {
+  color: var(--mat-sys-primary);
+  white-space: nowrap;
+}
+
+.mat-column-customer {
+  overflow-wrap: break-word;
+}
+
+.mat-column-placed span {
+  white-space: nowrap;
+}
+
+.mat-column-units,
+.mat-column-total {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+// A tablet has no room for everything
+@media (width < 1000px) {
+  th,
+  td {
+    padding-inline: var(--spacing-sm);
+  }
+
+  .mat-column-units {
+    display: none;
+  }
+
+  app-status-label {
+    display: inline-block;
+    white-space: normal;
+  }
+}

@@ -1,0 +1,50 @@
+<a
+  matButton
+  [routerLink]="['/products', productId()]"
+  [queryParams]="{ historyPage: null }"
+  queryParamsHandling="merge"
+  >Back to the product</a
+>
+<h1>History{{ name() ? ' of ' + name() : '' }}</h1>
+
+<div class="loading">
+  @if (history.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the history" />
+  }
+</div>
+@if (notFound()) {
+  <p role="alert">This product does not exist.</p>
+} @else if (error(); as text) {
+  <app-error-message [text]="text" (retry)="history.reload()" />
+}
+
+@if (shown(); as list) {
+  @if (list.content.length) {
+    <div class="entries">
+      <app-history
+        label="Changes, newest first"
+        added="Added"
+        [entries]="list.content"
+        [fields]="fields"
+      />
+    </div>
+    <app-pages
+      label="Pages of the history"
+      param="historyPage"
+      [total]="list.total"
+      [page]="pageNumber()"
+      [pageSize]="pageSize"
+    />
+  } @else if (pageNumber() > 1) {
+    <p>This page is empty.</p>
+    <a
+      matButton="outlined"
+      [routerLink]="[]"
+      [queryParams]="{ historyPage: null }"
+      queryParamsHandling="merge"
+      >Go to the first page</a
+    >
+  } @else {
+    <p>There is no history of this product.</p>
+  }
+}

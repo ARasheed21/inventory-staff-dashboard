@@ -18,6 +18,9 @@ import { authInterceptor } from './core/auth/auth.interceptor';
 import { Session } from './core/auth/session';
 import { PageTitle } from './core/layout/page-title';
 
+/** Replaced by the build. See `define` in angular.json, and scripts/release.mjs for a real server. */
+declare const API_URL: string;
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
@@ -32,7 +35,7 @@ export const appConfig: ApplicationConfig = {
       }),
     ),
     provideHttpClient(withInterceptors([authInterceptor])),
-    provideApiConfiguration('http://localhost:8080/api'),
+    provideApiConfiguration(API_URL),
     provideEnvironmentInitializer(() => void inject(Session).start()),
     { provide: TitleStrategy, useClass: PageTitle },
   ],

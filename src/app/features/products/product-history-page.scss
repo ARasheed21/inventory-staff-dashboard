@@ -1,0 +1,21 @@
+h1 {
+  margin: var(--spacing-sm) 0;
+  overflow-wrap: anywhere;
+}
+
+.loading {
+  height: 4px;
+}
+
+.entries,
+app-pages {
+  display: block;
+  max-width: 800px;
+}
+
+.entries {
+  padding: var(--spacing-sm) var(--spacing-lg);
+  background: var(--mat-sys-surface);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--radius-lg);
+}

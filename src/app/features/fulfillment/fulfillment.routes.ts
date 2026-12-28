@@ -1,7 +1,7 @@
 import { ActivatedRouteSnapshot, Routes } from '@angular/router';
 
+import { orderName } from '../../shared/order-name';
 import { FulfillmentOrders } from './fulfillment-orders';
-import { orderName } from './order-name';
 import { OrderPage } from './order-page';
 import { QueuePage } from './queue-page';
 

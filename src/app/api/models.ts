@@ -3,6 +3,7 @@
 
 export type { ApiError } from './models/api-error';
 export type { AuditEntryResponse } from './models/audit-entry-response';
+export type { AuditHistoryPage } from './models/audit-history-page';
 export type { AuthResponse } from './models/auth-response';
 export type { CartItemRequest } from './models/cart-item-request';
 export type { CartResponse } from './models/cart-response';

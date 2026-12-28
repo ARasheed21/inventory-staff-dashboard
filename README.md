@@ -14,7 +14,7 @@ Built with Angular 22: signals, Signal Forms, Angular Material, Vitest and Playw
 | 2     | Order queue, pack an order, mark it as shipped or delivered | Built |
 | 3     | Paid orders arrive without a reload                         | Built |
 | 4     | Products, photos and stock                                  | Built |
-| 5     | All orders and their history                                | Next  |
+| 5     | All orders and their history                                | Built |
 
 ## Run it
 
@@ -36,13 +36,14 @@ backend allows only this one.
 
 ## Commands
 
-| Command          | What it does                                                          |
-| ---------------- | --------------------------------------------------------------------- |
-| `npm test`       | Unit and page tests                                                   |
-| `npm run e2e`    | Journeys in a browser. Needs the backend, started fresh as above      |
-| `npm run lint`   | ESLint, including the rule that features do not use each other        |
-| `npm run format` | Prettier                                                              |
-| `npm run api`    | Generates `src/app/api` again after the `contracts` submodule changed |
+| Command                 | What it does                                                          |
+| ----------------------- | --------------------------------------------------------------------- |
+| `npm test`              | Unit and page tests                                                   |
+| `npm run e2e`           | Journeys in a browser. Needs the backend, started fresh as above      |
+| `npm run build:release` | The app for a real server, see below                                  |
+| `npm run lint`          | ESLint, including the rule that features do not use each other        |
+| `npm run format`        | Prettier                                                              |
+| `npm run api`           | Generates `src/app/api` again after the `contracts` submodule changed |
 
 The first `npm run e2e` needs `npx playwright install chromium`.
 
@@ -88,6 +89,31 @@ behind.
   values, keeps yours and asks you to check before saving again.
 - Photos are saved at once, apart from the form.
 
+## How orders and history work
+
+- "All orders" is for admins: every order, newest first, by status and by customer. The filter is in the address. The
+  server compares the whole username, so a part of it finds nothing.
+- The list and an open order follow the live connection, like the queue. That includes new orders and orders that were
+  not paid in time.
+- The history of an order and of a product names who changed what, when, and the value before. "Automatic" is the
+  server itself, for example when an order was not paid in time.
+- The history of a product is behind the "History" button on its page. A customer who reserves or buys units is in it
+  too.
+
+## Build for a real server
+
+```sh
+API_URL=https://api.example.com/api npm run build:release
+```
+
+In PowerShell, run `$env:API_URL = "https://api.example.com/api"` first. The files are in
+`dist/inventory-staff-dashboard/browser`. The address is part of them, so build again for another server.
+
+- The web server must answer every address that is not a file with `index.html`, because the pages have their own
+  addresses.
+- Serve the app over https.
+- Start the backend with the address of the app in `cors.allowed-origins`, which also covers the WebSocket.
+
 ## How the login works
 
 - The access token stays in memory. The refresh token is in `localStorage`, so a reload does not log anyone out.
@@ -96,5 +122,5 @@ behind.
   the app itself.
 - `GET /auth/me` decides the menu and the pages. The server checks every request again.
 
-The address of the backend is in `src/app/app.config.ts` and, for requests, photos and the WebSocket, in the Content Security Policy. The release build of
-phase 5 will make it a setting.
+For development, the address of the backend is in `angular.json` (`define`) and, for requests, photos and the WebSocket,
+in the Content Security Policy. `scripts/release.mjs` replaces both.

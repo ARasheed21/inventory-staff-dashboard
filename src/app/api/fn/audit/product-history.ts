@@ -7,10 +7,20 @@ import { filter, map } from 'rxjs/operators';
 import { StrictHttpResponse } from '../../strict-http-response';
 import { RequestBuilder } from '../../request-builder';
 
-import { AuditEntryResponse } from '../../models/audit-entry-response';
+import { AuditHistoryPage } from '../../models/audit-history-page';
 
 export interface ProductHistory$Params {
   id: string;
+
+  /**
+   * Page number (0-based)
+   */
+  page?: number;
+
+  /**
+   * Page size (1-100)
+   */
+  size?: number;
 }
 
 export function productHistory(
@@ -18,16 +28,18 @@ export function productHistory(
   rootUrl: string,
   params: ProductHistory$Params,
   context?: HttpContext,
-): Observable<StrictHttpResponse<Array<AuditEntryResponse>>> {
+): Observable<StrictHttpResponse<AuditHistoryPage>> {
   const rb = new RequestBuilder(rootUrl, productHistory.PATH, 'get');
   if (params) {
     rb.path('id', params.id, {});
+    rb.query('page', params.page, {});
+    rb.query('size', params.size, {});
   }
 
   return http.request(rb.build({ responseType: 'json', accept: 'application/json', context })).pipe(
     filter((r: any): r is HttpResponse<any> => r instanceof HttpResponse),
     map((r: HttpResponse<any>) => {
-      return r as StrictHttpResponse<Array<AuditEntryResponse>>;
+      return r as StrictHttpResponse<AuditHistoryPage>;
     }),
   );
 }

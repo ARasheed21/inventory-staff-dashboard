@@ -21,20 +21,20 @@ import { OrderResponse } from '../../api/models/order-response';
 import { describeError, hasStatus } from '../../core/errors/describe-error';
 import { lastValue } from '../../core/last-value';
 import { ConfirmDialog, Question } from '../../shared/confirm-dialog';
+import { DeliveryAddress } from '../../shared/delivery-address';
 import { ErrorMessage } from '../../shared/error-message';
+import { orderName } from '../../shared/order-name';
 import { StatusLabel } from '../../shared/status-label';
+import { units } from '../../shared/units';
 import { FulfillmentOrders } from './fulfillment-orders';
-import { orderName } from './order-name';
-import { units } from './units';
 
 type Step = 'shipped' | 'delivered';
-
-const COUNTRIES = new Intl.DisplayNames(['en'], { type: 'region' });
 
 /** One order: what to pack, where it goes, and its next step. */
 @Component({
   selector: 'app-order-page',
   imports: [
+    DeliveryAddress,
     ErrorMessage,
     MatButtonModule,
     MatCheckboxModule,
@@ -88,10 +88,6 @@ export class OrderPage {
       .changes(this.orderId)
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.#revision.update((revision) => revision + 1));
-  }
-
-  protected country(code: string): string {
-    return COUNTRIES.of(code) ?? code;
   }
 
   protected setPacked(position: number, packed: boolean): void {

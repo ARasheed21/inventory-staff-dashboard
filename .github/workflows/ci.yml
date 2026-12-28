@@ -34,6 +34,9 @@ jobs:
       - run: npm run lint
       - run: npm test -- --watch=false
       - run: npm run build
+      - run: npm run build:release
+        env:
+          API_URL: https://api.example.com/api
 
   journeys:
     runs-on: ubuntu-latest
@@ -47,7 +50,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: ARasheed21/Inventory-Management-System
-          ref: 909580729568d9b262482f6f652d6c2c620ee93f
+          ref: 0333bdc4602c9c2d3a09e95547600e42a4bdb569
           path: backend
 
       - uses: actions/setup-java@v6

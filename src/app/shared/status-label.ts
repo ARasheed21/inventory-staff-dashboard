@@ -8,7 +8,13 @@ const LABELS: Partial<Record<string, string>> = {
   CANCELLED: 'Cancelled',
 };
 
+export const ORDER_STATUSES = Object.keys(LABELS);
+
 /** The status of an order in words. */
+export function statusName(status: string): string {
+  return LABELS[status] ?? status;
+}
+
 @Component({
   selector: 'app-status-label',
   template: `{{ label() }}`,
@@ -25,5 +31,5 @@ const LABELS: Partial<Record<string, string>> = {
 })
 export class StatusLabel {
   readonly status = input.required<string>();
-  protected readonly label = computed(() => LABELS[this.status()] ?? this.status());
+  protected readonly label = computed(() => statusName(this.status()));
 }

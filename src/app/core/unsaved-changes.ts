@@ -1,9 +1,9 @@
-import { DestroyRef, DOCUMENT, effect, inject, Injectable } from '@angular/core';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { DestroyRef, DOCUMENT, effect, inject, Injectable, Injector } from '@angular/core';
+import type { MatDialogRef } from '@angular/material/dialog';
 import { CanDeactivateFn } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
-import { ConfirmDialog, Question } from '../shared/confirm-dialog';
+import type { ConfirmDialog, Question } from '../shared/confirm-dialog';
 import { Session } from './auth/session';
 
 /** Says what would be lost by leaving now, or null. */
@@ -13,7 +13,7 @@ type Loss = () => string | null;
 @Injectable({ providedIn: 'root' })
 export class UnsavedChanges {
   readonly #session = inject(Session);
-  readonly #dialog = inject(MatDialog);
+  readonly #injector = inject(Injector);
   readonly #losses = new Set<Loss>();
   #question?: MatDialogRef<ConfirmDialog, boolean>;
 
@@ -46,13 +46,21 @@ export class UnsavedChanges {
     if (!texts.length || this.#session.status() !== 'signed-in') {
       return true;
     }
+    // Loaded when needed. The shell uses this service, so the dialog would slow down every first visit
+    const [{ MatDialog }, { ConfirmDialog }] = await Promise.all([
+      import('@angular/material/dialog'),
+      import('../shared/confirm-dialog'),
+    ]);
+    if (this.#session.status() !== 'signed-in') {
+      return true;
+    }
     this.#question?.close(false);
     const data: Question = {
       title: 'Leave this page?',
       text: texts.join(' '),
       action: 'Leave',
     };
-    this.#question = this.#dialog.open(ConfirmDialog, { data });
+    this.#question = this.#injector.get(MatDialog).open(ConfirmDialog, { data });
     return (await firstValueFrom(this.#question.afterClosed())) === true;
   }
 

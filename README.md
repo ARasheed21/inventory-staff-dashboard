@@ -1,0 +1,71 @@
+# Inventory Staff Dashboard
+
+The web app for the warehouse workers and admins of the
+[Inventory Management System](https://github.com/ARasheed21/Inventory-Management-System). Customers use the
+[Flutter app](https://github.com/ARasheed21/inventory-order-client).
+
+Built with Angular 22: signals, Signal Forms, Angular Material, Vitest and Playwright.
+
+## What it does
+
+| Phase | Pages                                                       | State |
+| ----- | ----------------------------------------------------------- | ----- |
+| 1     | Log in, stay logged in, menu by role, log out               | Built |
+| 2     | Order queue, pack an order, mark it as shipped or delivered | Next  |
+| 3     | Paid orders arrive without a reload                         |       |
+| 4     | Products, photos and stock                                  |       |
+| 5     | All orders and their history                                |       |
+
+## Run it
+
+You need Node 22.22.3 or newer (22 or 24), Java 21 and Maven.
+
+```sh
+# 1. The backend, in a clone of its repository: in-memory database with demo accounts
+mvn spring-boot:run "-Dspring-boot.run.profiles=dev,local"
+
+# 2. This app
+git clone --recurse-submodules https://github.com/ARasheed21/inventory-staff-dashboard
+cd inventory-staff-dashboard
+npm install
+npm start
+```
+
+Open http://localhost:3000 and log in as `warehouse` / `warehouse` or `admin` / `admin`. The port matters: the
+backend allows only this one.
+
+## Commands
+
+| Command          | What it does                                                          |
+| ---------------- | --------------------------------------------------------------------- |
+| `npm test`       | Unit and page tests                                                   |
+| `npm run e2e`    | Journeys in a browser. Needs the backend, started fresh as above      |
+| `npm run lint`   | ESLint, including the rule that features do not use each other        |
+| `npm run format` | Prettier                                                              |
+| `npm run api`    | Generates `src/app/api` again after the `contracts` submodule changed |
+
+The first `npm run e2e` needs `npx playwright install chromium`.
+
+## How it is organized
+
+```text
+src/app/
+  api/        generated from the contract, never edited by hand
+  core/       login, guards, interceptor, menu
+  shared/     small components that every feature may use
+  features/   one folder per part of the app, loaded when it is opened
+contracts/    the shared API contract, a Git submodule
+e2e/          journeys against the real backend
+docs/learning what each phase teaches about Angular
+```
+
+## How the login works
+
+- The access token stays in memory. The refresh token is in `localStorage`, so a reload does not log anyone out.
+- A refresh token works once. Tabs take turns with a browser lock, so they cannot log each other out.
+- Because scripts could read `localStorage`, the Content Security Policy in `src/index.html` allows only scripts of
+  the app itself.
+- `GET /auth/me` decides the menu and the pages. The server checks every request again.
+
+The address of the backend is in `src/app/app.config.ts` and in the Content Security Policy. The release build of
+phase 5 will make it a setting.

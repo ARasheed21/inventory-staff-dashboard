@@ -1,0 +1,58 @@
+@use '@angular/material' as mat;
+
+// The colors and spacing of the customer app (core/lib/design/tokens.dart in inventory-order-client)
+html {
+  color-scheme: light dark;
+
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --radius-lg: 12px;
+
+  @include mat.theme(
+    (
+      color: mat.$azure-palette,
+      typography: (
+        plain-family: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+        brand-family: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+      ),
+      density: 0,
+    )
+  );
+  @include mat.theme-overrides(
+    (
+      primary: light-dark(#1565c0, #90caf9),
+      on-primary: light-dark(#ffffff, #003258),
+      surface: light-dark(#ffffff, #121212),
+      on-surface: light-dark(#1c1b1f, #e6e1e5),
+      background: light-dark(#fafafa, #0e0e0e),
+      error: light-dark(#b3261e, #f2b8b5),
+    )
+  );
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--mat-sys-background);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
+}
+
+h1 {
+  margin: 0 0 var(--spacing-sm);
+  font: var(--mat-sys-headline-small);
+  font-weight: 600;
+}
+
+// Stronger than the display of a component
+[hidden] {
+  display: none !important;
+}

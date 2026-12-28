@@ -123,6 +123,8 @@ test('a lost connection is shown, and the missed order arrives when it is back',
 });
 
 test('two workers ship the same order, and the second one is told', async ({ page, request }) => {
+  // With a live connection, the page often knows before the second worker is done
+  await page.routeWebSocket(/\/api\/ws\//, (line) => line.close());
   const id = await payForAnOrder(request);
   await page.goto(`/fulfillment/${id}`);
   await logIn(page, 'warehouse');

@@ -18,9 +18,10 @@ There is no controller for each field: `[formField]` connects an input to its pa
 ## `canDeactivate` (PopScope)
 
 A guard can also stop somebody from leaving. In
-[`products.routes.ts`](../../src/app/features/products/products.routes.ts), the router asks the page, and the page asks
-its form through `viewChild`, which is like a `GlobalKey<FormState>`. Closing the browser tab does not go through the
-router, so the form also listens to `beforeunload`.
+[`products.routes.ts`](../../src/app/features/products/products.routes.ts), the router asks
+[`UnsavedChanges`](../../src/app/core/unsaved-changes.ts). The form and the photos tell this service what would be lost.
+Logging out and closing the browser tab do not go through the router, so the shell and a `beforeunload` listener ask the
+same service.
 
 ## Tables (DataTable)
 

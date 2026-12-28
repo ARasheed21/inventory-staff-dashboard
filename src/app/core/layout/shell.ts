@@ -8,6 +8,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { Icon } from '../../shared/icon';
 import { Session } from '../auth/session';
 import { StaffRole } from '../auth/staff-user';
+import { UnsavedChanges } from '../unsaved-changes';
 import { menuFor } from './navigation';
 
 const ROLE_NAMES: Record<StaffRole, string> = { ADMIN: 'Admin', WAREHOUSE: 'Warehouse' };
@@ -31,6 +32,7 @@ export class Shell {
   readonly #session = inject(Session);
   readonly #router = inject(Router);
   readonly #location = inject(Location);
+  readonly #unsavedChanges = inject(UnsavedChanges);
   #loggedOutHere = false;
 
   protected readonly user = this.#session.user;
@@ -54,8 +56,11 @@ export class Shell {
     });
   }
 
-  protected logout(): void {
+  protected async logout(): Promise<void> {
+    if (!(await this.#unsavedChanges.mayLeave())) {
+      return;
+    }
     this.#loggedOutHere = true;
-    void this.#session.logout();
+    await this.#session.logout();
   }
 }

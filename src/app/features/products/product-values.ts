@@ -55,7 +55,7 @@ export function toRequest(values: ProductValues): CreateProductRequest {
 }
 
 export function isSame(a: ProductValues, b: ProductValues): boolean {
-  return FIELDS.every((field) => a[field] === b[field]);
+  return FIELDS.every((field) => isEqual(field, a, b));
 }
 
 /** A field that the admin and somebody else both changed. */
@@ -77,9 +77,9 @@ export function rebase(
   const values = { ...now };
   const clashes: Clash[] = [];
   for (const field of FIELDS) {
-    if (mine[field] !== before[field]) {
+    if (!isEqual(field, mine, before) && !isEqual(field, mine, now)) {
       values[field] = mine[field];
-      if (now[field] !== before[field] && now[field] !== mine[field]) {
+      if (!isEqual(field, now, before)) {
         clashes.push({ label: LABELS[field], before: before[field], now: now[field] });
       }
     }
@@ -87,8 +87,17 @@ export function rebase(
   return { values, clashes };
 }
 
+/** "50 " and "50.00" are the same price, and "usd" is USD. */
+function isEqual(field: keyof ProductValues, a: ProductValues, b: ProductValues): boolean {
+  const [x, y] = [a, b].map((values) => {
+    const text = values[field].trim();
+    return field === 'price' ? withCents(text) : field === 'currency' ? text.toUpperCase() : text;
+  });
+  return x === y;
+}
+
 /** The server writes the same price as 10, 10.5 or 10.50. */
 function withCents(price: string): string {
-  const [whole, cents = ''] = price.split('.');
-  return `${whole}.${cents.padEnd(2, '0')}`;
+  const [, whole, cents = ''] = /^(\d+)(?:\.(\d*))?$/.exec(price) ?? [];
+  return whole ? `${whole}.${cents.padEnd(2, '0')}` : price;
 }

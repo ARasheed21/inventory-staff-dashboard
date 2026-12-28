@@ -5,12 +5,14 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { firstValueFrom } from 'rxjs';
 
 import { ProductImageResponse } from '../../api/models/product-image-response';
-import { describeError, hasStatus } from '../../core/errors/describe-error';
+import { hasStatus } from '../../core/errors/describe-error';
+import { UnsavedChanges } from '../../core/unsaved-changes';
 import { ConfirmDialog, Question } from '../../shared/confirm-dialog';
 import { Products } from './products';
 
 const MAX_PHOTOS = 5;
 const MAX_BYTES = 10 * 1024 * 1024;
+const TOO_LARGE = 'This photo is larger than 10 MB. Choose a smaller one.';
 const TYPES = ['image/jpeg', 'image/png'];
 
 type Images = readonly ProductImageResponse[];
@@ -42,7 +44,13 @@ export class ProductPhotos {
   #question?: MatDialogRef<ConfirmDialog, boolean>;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.#question?.close(false));
+    const destroyRef = inject(DestroyRef);
+    destroyRef.onDestroy(() => this.#question?.close(false));
+    inject(UnsavedChanges).watch(destroyRef, () =>
+      this.saving() === 'photo'
+        ? 'A photo is still being uploaded, and you would not see whether it worked.'
+        : null,
+    );
   }
 
   protected address(image: ProductImageResponse): string {
@@ -61,7 +69,7 @@ export class ProductPhotos {
       return;
     }
     if (file.size > MAX_BYTES) {
-      this.message.set('This photo is larger than 10 MB. Choose a smaller one.');
+      this.message.set(TOO_LARGE);
       return;
     }
     await this.#run('photo', async (id) => {
@@ -108,39 +116,40 @@ export class ProductPhotos {
     try {
       this.photos.set(await work(id));
     } catch (error) {
-      if (hasStatus(error, 404, 409)) {
-        await this.#catchUp(id, kind);
+      if (hasStatus(error, 400)) {
+        this.message.set(
+          'This photo cannot be read, or it has more than 25 megapixels. Choose another one.',
+        );
+      } else if (hasStatus(error, 413)) {
+        this.message.set(TOO_LARGE);
       } else {
-        this.message.set(describe(error));
+        await this.#catchUp(id, kind, hasStatus(error, 404, 409));
       }
     } finally {
       this.saving.set(null);
     }
   }
 
-  async #catchUp(id: string, kind: 'photo' | 'order'): Promise<void> {
+  /** Without a clear refusal, the change may have been saved although its answer got lost. */
+  async #catchUp(id: string, kind: 'photo' | 'order', refused: boolean): Promise<void> {
     try {
       const { images } = await this.#products.get(id);
       this.photos.set(images);
-      if (kind === 'order') {
+      if (!refused) {
+        this.message.set(
+          'Something went wrong. These are the photos as they are now. Try again if your change is missing.',
+        );
+      } else if (kind === 'order') {
         this.message.set('The photos were changed by someone else. This is how they are now.');
       } else if (images.length >= MAX_PHOTOS) {
         this.message.set(`This product already has ${MAX_PHOTOS} photos.`);
       } else {
         this.message.set('The server is busy with other photos. Please try again in a minute.');
       }
-    } catch (error) {
-      this.message.set(describeError(error));
+    } catch {
+      this.message.set(
+        'The server cannot be reached, and your change may have been saved or not. Reload this page before you try again.',
+      );
     }
   }
-}
-
-function describe(error: unknown): string {
-  if (hasStatus(error, 400)) {
-    return 'This photo cannot be read, or it has more than 25 megapixels. Choose another one.';
-  }
-  if (hasStatus(error, 413)) {
-    return 'This photo is larger than 10 MB. Choose a smaller one.';
-  }
-  return describeError(error);
 }

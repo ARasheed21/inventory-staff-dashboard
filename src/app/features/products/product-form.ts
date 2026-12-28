@@ -9,19 +9,16 @@ import {
   resource,
   signal,
 } from '@angular/core';
-import { form, FormField, FormRoot, required, validate } from '@angular/forms/signals';
+import { form, FormField, FormRoot, readonly, required, validate } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 
 import { ProductResponse } from '../../api/models/product-response';
-import { Session } from '../../core/auth/session';
 import { describeError, hasStatus } from '../../core/errors/describe-error';
-import { ConfirmDialog, Question } from '../../shared/confirm-dialog';
+import { UnsavedChanges } from '../../core/unsaved-changes';
 import {
   Clash,
   isSame,
@@ -50,13 +47,10 @@ const UNITS = 'Enter a whole number, 0 or more';
   imports: [FormField, FormRoot, MatButtonModule, MatFormFieldModule, MatInputModule],
   templateUrl: './product-form.html',
   styleUrl: './product-form.scss',
-  host: { '(window:beforeunload)': 'warnBeforeUnload($event)' },
 })
 export class ProductForm implements OnInit {
   readonly #products = inject(Products);
-  readonly #session = inject(Session);
   readonly #router = inject(Router);
-  readonly #dialog = inject(MatDialog);
   readonly #snackBar = inject(MatSnackBar);
 
   /** The product to change. Missing for a new one. */
@@ -75,6 +69,8 @@ export class ProductForm implements OnInit {
   protected readonly productForm = form(
     this.#values,
     (path) => {
+      // Nothing typed can get lost between sending and the answer
+      readonly(path, { when: ({ state }) => state.submitting() });
       required(path.name, { message: 'Enter a name' });
       required(path.price, { message: PRICE });
       required(path.currency, { message: CURRENCY });
@@ -118,42 +114,19 @@ export class ProductForm implements OnInit {
   );
   protected readonly labels = LABELS;
 
-  #question?: MatDialogRef<ConfirmDialog, boolean>;
   #gone = false;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.#gone = true;
-      // The login can end while the question is open
-      this.#question?.close(false);
-    });
+    const destroyRef = inject(DestroyRef);
+    destroyRef.onDestroy(() => (this.#gone = true));
+    inject(UnsavedChanges).watch(destroyRef, () =>
+      this.unchanged() ? null : 'Your changes to this product are not saved and will be lost.',
+    );
   }
 
   ngOnInit(): void {
     this.#base.set(this.product());
     this.#values.set(this.#baseValues());
-  }
-
-  /** Asks first when something would be lost. */
-  async canLeave(): Promise<boolean> {
-    // Without a login, the shell leads to the login page, and nothing could be saved anyway
-    if (this.unchanged() || this.#session.status() !== 'signed-in') {
-      return true;
-    }
-    const data: Question = {
-      title: 'Leave without saving?',
-      text: 'Your changes to this product will be lost.',
-      action: 'Leave',
-    };
-    this.#question?.close(false);
-    this.#question = this.#dialog.open(ConfirmDialog, { data });
-    return (await firstValueFrom(this.#question.afterClosed())) === true;
-  }
-
-  protected warnBeforeUnload(event: Event): void {
-    if (!this.unchanged()) {
-      event.preventDefault();
-    }
   }
 
   /** The server refuses less stock than unpaid orders hold, except when it was already less. */
@@ -195,6 +168,10 @@ export class ProductForm implements OnInit {
     } catch (error) {
       if (base && hasStatus(error, 409)) {
         await this.#catchUp(base);
+      } else if (!base && hasStatus(error, 0)) {
+        this.message.set(
+          'The server cannot be reached, and the product may have been saved or not. Look for it in the list before you save it again.',
+        );
       } else {
         this.message.set(
           hasStatus(error, 400)

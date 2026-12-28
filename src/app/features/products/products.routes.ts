@@ -1,10 +1,11 @@
 import { Routes } from '@angular/router';
 
+import { unsavedChangesGuard } from '../../core/unsaved-changes';
 import { ProductPage } from './product-page';
 import { Products } from './products';
 import { ProductsPage } from './products-page';
 
-const canDeactivate = [(page: ProductPage) => page.canLeave()];
+const canDeactivate = [unsavedChangesGuard];
 
 export default [
   {

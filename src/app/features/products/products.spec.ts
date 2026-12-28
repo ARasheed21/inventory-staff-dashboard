@@ -371,6 +371,59 @@ describe('Products', () => {
       await see('The product already has these values');
     });
 
+    it('knows its own values in what the server made of them', async () => {
+      await openLamp();
+      fill('Price', '50');
+      fill('Currency', 'eur ');
+      await vi.waitFor(() => expect(button('Save').disabled).toBe(false));
+      save();
+      (await request('/inventory/products/lamp', 'PUT')).flush(null, {
+        status: 409,
+        statusText: 'Conflict',
+      });
+      (await request('/products/lamp')).flush({
+        ...LAMP,
+        price: '50.00',
+        currency: 'EUR',
+        version: 4,
+      });
+
+      await see('The product already has these values');
+      expect(text()).not.toContain('on the server, before it was');
+      expect(field('Price').value).toBe('50.00');
+    });
+
+    it('takes no typing while it saves', async () => {
+      await openLamp();
+      fill('Name', 'Floor lamp');
+      await vi.waitFor(() => expect(button('Save').disabled).toBe(false));
+      save();
+      const change = await request('/inventory/products/lamp', 'PUT');
+      await vi.waitFor(() => expect(field('Description').readOnly).toBe(true));
+      change.flush({ ...LAMP, name: 'Floor lamp', version: 4 });
+      await vi.waitFor(() => expect(field('Description').readOnly).toBe(false));
+    });
+
+    it('warns that a new product may be there already when the answer got lost', async () => {
+      await openNew();
+      fill('Name', 'Desk lamp');
+      fill('Price', '1');
+      save();
+      (await request('/inventory/products', 'POST')).error(new ProgressEvent('error'));
+
+      await see('Look for it in the list before you save it again');
+    });
+
+    it('closes the question when the login ends', async () => {
+      await openLamp();
+      fill('Name', 'Floor lamp');
+      find('Back to the products').click();
+      await vi.waitFor(() => expect(dialog()).toBeTruthy());
+      status.set('signed-out');
+
+      await vi.waitFor(() => expect(dialog()).toBeNull());
+    });
+
     it('asks before it loses changes', async () => {
       await openLamp();
       fill('Name', 'Floor lamp');
@@ -482,7 +535,6 @@ describe('Products', () => {
     it.each([
       [400, 'This photo cannot be read'],
       [413, 'larger than 10 MB'],
-      [500, 'Something went wrong on the server'],
     ])('explains the answer %i to an upload', async (code, message) => {
       await open('a');
       choose(JPEG);
@@ -513,6 +565,36 @@ describe('Products', () => {
       (await request('/products/lamp')).flush({ ...LAMP, images: [image('a')] });
 
       await seeAlert('busy with other photos');
+    });
+
+    it('looks what was saved when the answer to an upload got lost', async () => {
+      await open('a');
+      choose(JPEG);
+      (await request(IMAGES, 'POST')).error(new ProgressEvent('error'));
+      (await request('/products/lamp')).flush({ ...LAMP, images: [image('a'), image('b')] });
+      await seeAlert('These are the photos as they are now');
+      expect(shown()).toEqual(['a', 'b']);
+
+      choose(JPEG);
+      (await request(IMAGES, 'POST')).error(new ProgressEvent('error'));
+      (await request('/products/lamp')).error(new ProgressEvent('error'));
+      await seeAlert('Reload this page before you try again');
+    });
+
+    it('asks before the page is left during an upload', async () => {
+      await open();
+      choose(JPEG);
+      const upload = await request(IMAGES, 'POST');
+      const closing = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(closing);
+      expect(closing.defaultPrevented).toBe(true);
+      find('Back to the products').click();
+      await seeAnywhere('A photo is still being uploaded');
+      await answerDialog('Cancel');
+      upload.flush(image('a'));
+
+      await vi.waitFor(() => expect(shown()).toEqual(['a']));
+      expect(await TestBed.inject(Router).navigateByUrl('/elsewhere')).toBe(true);
     });
 
     it('changes the order', async () => {

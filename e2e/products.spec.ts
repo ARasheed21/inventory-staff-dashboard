@@ -104,8 +104,31 @@ test('a customer orders while an admin edits, and nothing is lost', async ({ pag
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Unpaid orders hold 3')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Back to the products' }).click();
+  // The question also comes at a logout
+  await page.getByRole('button', { name: 'Log out' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByLabel('Units on the shelf')).toHaveValue('2');
+  await page.getByRole('button', { name: 'Log out' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Leave' }).click();
+  await expect(page).toHaveURL('/login');
+});
+
+test('the back button still works after somebody decided to stay', async ({ page, request }) => {
+  const name = unique('Ruler');
+  await addProduct(request, name, 20);
+  await page.goto(`/products?search=${encodeURIComponent(name)}`);
+  await logIn(page, 'admin');
+  await page.getByRole('link', { name }).click();
+  await page.getByLabel('Description').fill('30 cm');
+  const product = page.url();
+
+  await page.goBack();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+  await expect(page).toHaveURL(product);
+  await expect(page.getByLabel('Description')).toHaveValue('30 cm');
+  await page.goBack();
+  await page.getByRole('dialog').getByRole('button', { name: 'Leave' }).click();
+  await expect(page).toHaveURL(/\/products\?search=Ruler/);
   await heading(page, 'Products');
 });
 

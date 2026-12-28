@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, resource, viewChild } from '@angular/core';
+import { Component, computed, inject, input, resource } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
@@ -35,11 +35,4 @@ export class ProductPage {
   });
   protected readonly notFound = computed(() => hasStatus(this.product.error(), 404));
   protected readonly errorText = computed(() => describeError(this.product.error()));
-
-  protected readonly form = viewChild(ProductForm);
-
-  /** For the router: asks first when something would be lost. */
-  canLeave(): boolean | Promise<boolean> {
-    return this.form()?.canLeave() ?? true;
-  }
 }

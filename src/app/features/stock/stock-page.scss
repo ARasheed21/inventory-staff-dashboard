@@ -1,0 +1,61 @@
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-md);
+}
+
+h1 {
+  margin: 0;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-sm);
+
+  app-search-field {
+    flex: 1 1 200px;
+    max-width: 360px;
+  }
+}
+
+.limit {
+  width: 160px;
+}
+
+.loading {
+  height: 4px;
+}
+
+.table {
+  overflow-x: auto;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--radius-lg);
+}
+
+// Numbers are read from right to left
+.mat-column-shelf,
+.mat-column-reserved,
+.mat-column-free {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  min-width: 140px;
+  overflow-wrap: break-word;
+
+  a {
+    color: var(--mat-sys-primary);
+  }
+}
+
+@media (width < 1000px) {
+  th,
+  td {
+    padding-inline: var(--spacing-sm);
+  }
+}

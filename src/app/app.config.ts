@@ -25,7 +25,11 @@ export const appConfig: ApplicationConfig = {
       routes,
       withComponentInputBinding(),
       // "No access" keeps the address that was opened, so it has to be there before the guards run
-      withRouterConfig({ urlUpdateStrategy: 'eager' }),
+      withRouterConfig({
+        urlUpdateStrategy: 'eager',
+        // After "Cancel" to a question about unsaved changes, the history is as it was before the back button
+        canceledNavigationResolution: 'computed',
+      }),
     ),
     provideHttpClient(withInterceptors([authInterceptor])),
     provideApiConfiguration('http://localhost:8080/api'),

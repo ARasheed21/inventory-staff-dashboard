@@ -1,14 +1,6 @@
 import { APIRequestContext, expect, Page, WebSocketRoute } from '@playwright/test';
 
-import { API, logIn, test } from './support';
-
-async function tokenOf(request: APIRequestContext, account: string) {
-  const answer = await request.post(`${API}/auth/login`, {
-    data: { username: account, password: account },
-  });
-  const { accessToken } = (await answer.json()) as { accessToken: string };
-  return { Authorization: `Bearer ${accessToken}` };
-}
+import { API, logIn, test, tokenOf } from './support';
 
 /** An admin adds two products, and a customer orders and pays for them. Answers with the id of the order. */
 async function payForAnOrder(request: APIRequestContext): Promise<string> {
@@ -131,6 +123,8 @@ test('a lost connection is shown, and the missed order arrives when it is back',
 });
 
 test('two workers ship the same order, and the second one is told', async ({ page, request }) => {
+  // With a live connection, the page often knows before the second worker is done
+  await page.routeWebSocket(/\/api\/ws\//, (line) => line.close());
   const id = await payForAnOrder(request);
   await page.goto(`/fulfillment/${id}`);
   await logIn(page, 'warehouse');

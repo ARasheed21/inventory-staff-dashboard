@@ -13,8 +13,8 @@ Built with Angular 22: signals, Signal Forms, Angular Material, Vitest and Playw
 | 1     | Log in, stay logged in, menu by role, log out               | Built |
 | 2     | Order queue, pack an order, mark it as shipped or delivered | Built |
 | 3     | Paid orders arrive without a reload                         | Built |
-| 4     | Products, photos and stock                                  | Next  |
-| 5     | All orders and their history                                |       |
+| 4     | Products, photos and stock                                  | Built |
+| 5     | All orders and their history                                | Next  |
 
 ## Run it
 
@@ -79,6 +79,15 @@ behind.
   server show that a silent connection is still alive.
 - When the server refuses the access token, `Session` renews it before the next attempt.
 
+## How products and stock work
+
+- "Free" is what a customer can still order: the units on the shelf without those that unpaid orders hold.
+- A product is low when its free units are at the limit or below. The limit is 10 until you change it on the stock page,
+  and each browser keeps its own.
+- Every order changes the version of its products, so a save can be refused while you type. The form then loads the new
+  values, keeps yours and asks you to check before saving again.
+- Photos are saved at once, apart from the form.
+
 ## How the login works
 
 - The access token stays in memory. The refresh token is in `localStorage`, so a reload does not log anyone out.
@@ -87,5 +96,5 @@ behind.
   the app itself.
 - `GET /auth/me` decides the menu and the pages. The server checks every request again.
 
-The address of the backend is in `src/app/app.config.ts` and, for requests and for the WebSocket, in the Content Security Policy. The release build of
+The address of the backend is in `src/app/app.config.ts` and, for requests, photos and the WebSocket, in the Content Security Policy. The release build of
 phase 5 will make it a setting.

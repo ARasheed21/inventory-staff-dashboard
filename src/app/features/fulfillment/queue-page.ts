@@ -3,15 +3,16 @@ import { Component, computed, inject, input, resource, signal } from '@angular/c
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatListModule } from '@angular/material/list';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule } from '@angular/material/tabs';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 import { OrderResponse } from '../../api/models/order-response';
 import { describeError } from '../../core/errors/describe-error';
 import { lastValue } from '../../core/last-value';
+import { toPageNumber } from '../../core/page-number';
 import { ErrorMessage } from '../../shared/error-message';
+import { Pages } from '../../shared/pages';
 import { FulfillmentOrders, PAGE_SIZE } from './fulfillment-orders';
 import { orderName } from './order-name';
 import { units } from './units';
@@ -30,9 +31,9 @@ const LISTS = [
     ErrorMessage,
     MatButtonModule,
     MatListModule,
-    MatPaginatorModule,
     MatProgressBarModule,
     MatTabsModule,
+    Pages,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
@@ -42,7 +43,6 @@ const LISTS = [
 })
 export class QueuePage {
   readonly #orders = inject(FulfillmentOrders);
-  readonly #router = inject(Router);
 
   /** Both from the address, so they can be anything. */
   readonly list = input<string>();
@@ -53,10 +53,7 @@ export class QueuePage {
   protected readonly current = computed(
     () => LISTS.find((list) => list.name === this.list()) ?? LISTS[0],
   );
-  protected readonly pageNumber = computed(() => {
-    const number = Number(this.page());
-    return Number.isInteger(number) && number > 0 ? number : 1;
-  });
+  protected readonly pageNumber = computed(() => toPageNumber(this.page()));
   protected readonly orderIsOpen = signal(false);
   protected readonly liveState = this.#orders.liveState;
 
@@ -92,12 +89,5 @@ export class QueuePage {
 
   protected refresh(): void {
     this.#orders.queueChanged();
-  }
-
-  protected turnTo({ pageIndex }: PageEvent): void {
-    void this.#router.navigate([], {
-      queryParams: { page: pageIndex > 0 ? pageIndex + 1 : null },
-      queryParamsHandling: 'merge',
-    });
   }
 }

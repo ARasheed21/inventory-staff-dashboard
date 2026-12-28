@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!--
       The refresh token is in localStorage, so no foreign script may ever run here.
+      img-src: product photos come from the backend.
       connect-src: the backend, also for live messages, and the reload connection of `npm start`.
       Angular Material adds style elements, which needs 'unsafe-inline' for styles only.
     -->
@@ -16,7 +17,7 @@
         default-src 'self';
         script-src 'self';
         style-src 'self' 'unsafe-inline';
-        img-src 'self' data:;
+        img-src 'self' data: http://localhost:8080;
         connect-src 'self' http://localhost:8080 ws://localhost:8080 ws://localhost:3000;
         object-src 'none';
         base-uri 'self';

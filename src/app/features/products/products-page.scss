@@ -1,0 +1,72 @@
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-md);
+}
+
+h1 {
+  margin: 0;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-sm);
+
+  app-search-field {
+    flex: 1 1 240px;
+    max-width: 360px;
+  }
+}
+
+.loading {
+  height: 4px;
+}
+
+.table {
+  overflow-x: auto;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--radius-lg);
+}
+
+img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: var(--spacing-xs);
+}
+
+.no-photo {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.name {
+  min-width: 140px;
+  overflow-wrap: break-word;
+
+  a {
+    color: var(--mat-sys-primary);
+  }
+}
+
+.mat-column-price,
+.mat-column-free {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+// A tablet has no room for everything, and the category is also a filter
+@media (width < 1000px) {
+  th,
+  td {
+    padding-inline: var(--spacing-sm);
+  }
+
+  .mat-column-category {
+    display: none;
+  }
+}

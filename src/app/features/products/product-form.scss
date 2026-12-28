@@ -1,0 +1,40 @@
+:host {
+  display: block;
+  max-width: 640px;
+}
+
+form {
+  display: grid;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-lg);
+  background: var(--mat-sys-surface);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--radius-lg);
+}
+
+.message {
+  color: var(--mat-sys-error);
+
+  p {
+    margin: 0 0 var(--spacing-sm);
+  }
+
+  ul {
+    margin: 0 0 var(--spacing-sm);
+    padding-left: var(--spacing-lg);
+  }
+
+  li {
+    overflow-wrap: anywhere;
+  }
+}
+
+button {
+  margin-top: var(--spacing-sm);
+}
+
+.price {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: var(--spacing-md);
+}

@@ -73,6 +73,15 @@ describe('App', () => {
     });
   }
 
+  async function answerProducts(): Promise<void> {
+    (await request('/products/categories')).flush([]);
+    (await request('/products?page=0&size=20')).flush({ content: [], total: 0, page: 0, size: 20 });
+  }
+
+  async function answerStock(): Promise<void> {
+    (await request('/inventory/reserved')).flush([]);
+  }
+
   async function enter(username: string, password: string): Promise<void> {
     const values = [username, password];
     await vi.waitFor(() => expect(page().querySelectorAll('input')).toHaveLength(2));
@@ -97,6 +106,7 @@ describe('App', () => {
     await vi.waitFor(() => expect(heading()).toBe('Products'));
     expect(address()).toBe('/products');
     expect(document.title).toBe('Products · Inventory staff');
+    await answerProducts();
   });
 
   it('shows a warehouse worker the order queue and only their pages', async () => {
@@ -151,6 +161,7 @@ describe('App', () => {
 
   it('logs out without remembering the page', async () => {
     await startSignedInAt('/stock', 'WAREHOUSE');
+    await answerStock();
     button('Log out').click();
     (await request('/auth/logout')).flush(null);
 
@@ -192,6 +203,7 @@ describe('App', () => {
     (await request('/auth/refresh')).flush(TOKENS);
     (await request('/auth/me')).flush(profile('WAREHOUSE'));
     await vi.waitFor(() => expect(heading()).toBe('Stock'));
+    await answerStock();
   });
 
   describe('login page', () => {

@@ -1,0 +1,26 @@
+<a matButton routerLink="/products" queryParamsHandling="preserve">Back to the products</a>
+
+@if (!productId()) {
+  <h1>Add a product</h1>
+  <app-product-form />
+  <p class="hint">You can add photos after saving.</p>
+} @else {
+  <div class="loading">
+    @if (product.isLoading()) {
+      <mat-progress-bar mode="indeterminate" aria-label="Loading the product" />
+    }
+  </div>
+  @if (notFound()) {
+    <p role="alert">This product does not exist.</p>
+  } @else if (product.error()) {
+    <app-error-message [text]="errorText()" (retry)="product.reload()" />
+  }
+  @if (product.hasValue()) {
+    @let loaded = product.value();
+    <h1>{{ loaded.name }}</h1>
+    <div class="parts">
+      <app-product-form [product]="loaded" (loaded)="product.set($event)" />
+      <app-product-photos [productId]="loaded.id" [images]="loaded.images" />
+    </div>
+  }
+}

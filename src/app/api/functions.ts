@@ -33,6 +33,8 @@ export type { RemoveDevice$Params as RemoveDevice$Params } from './fn/push-messa
 export { removeDevice as removeDevice } from './fn/push-messages/remove-device';
 export type { FulfillmentQueue$Params as FulfillmentQueue$Params } from './fn/orders/fulfillment-queue';
 export { fulfillmentQueue as fulfillmentQueue } from './fn/orders/fulfillment-queue';
+export type { FulfillmentOrder$Params as FulfillmentOrder$Params } from './fn/orders/fulfillment-order';
+export { fulfillmentOrder as fulfillmentOrder } from './fn/orders/fulfillment-order';
 export type { ListOrders$Params as ListOrders$Params } from './fn/orders/list-orders';
 export { listOrders as listOrders } from './fn/orders/list-orders';
 export type { CreateOrder$Params as CreateOrder$Params } from './fn/orders/create-order';

@@ -26,7 +26,8 @@ describe('App', () => {
 
   const page = () => fixture.nativeElement as HTMLElement;
   const heading = () => page().querySelector('h1')?.textContent?.trim();
-  const menu = () => [...page().querySelectorAll('nav a')].map((a) => a.textContent?.trim());
+  const menu = () =>
+    [...page().querySelectorAll('nav[aria-label=Main] a')].map((a) => a.textContent?.trim());
   const address = () => TestBed.inject(Location).path();
   const button = (name: string) =>
     [...page().querySelectorAll('button')].find((b) => b.textContent?.includes(name))!;
@@ -57,6 +58,15 @@ describe('App', () => {
     await vi.waitFor(() => expect(heading()).toBeTruthy());
   }
 
+  async function answerQueue(): Promise<void> {
+    (await request('/fulfillment/orders?status=PAID&page=0&size=20')).flush({
+      content: [],
+      total: 0,
+      page: 0,
+      size: 20,
+    });
+  }
+
   async function enter(username: string, password: string): Promise<void> {
     const values = [username, password];
     await vi.waitFor(() => expect(page().querySelectorAll('input')).toHaveLength(2));
@@ -85,16 +95,20 @@ describe('App', () => {
 
   it('shows a warehouse worker the order queue and only their pages', async () => {
     await startSignedInAt('/', 'WAREHOUSE');
+    await answerQueue();
 
     expect(heading()).toBe('Order queue');
     expect(menu()).toEqual(['Order queue', 'Stock']);
-    expect(page().querySelector('nav a[aria-current=page]')?.textContent).toContain('Order queue');
+    expect(
+      page().querySelector('nav[aria-label=Main] a[aria-current=page]')?.textContent,
+    ).toContain('Order queue');
     expect(page().querySelector('mat-toolbar')?.textContent).toContain('sam');
     expect(page().querySelector('mat-toolbar')?.textContent).toContain('Warehouse');
   });
 
   it('shows an admin every page', async () => {
     await startSignedInAt('/', 'ADMIN');
+    await answerQueue();
 
     expect(menu()).toEqual(['Order queue', 'Stock', 'Products', 'All orders']);
   });
@@ -124,6 +138,7 @@ describe('App', () => {
 
   it('skips the login page for someone who is logged in', async () => {
     await startSignedInAt('/login', 'WAREHOUSE');
+    await answerQueue();
 
     expect(heading()).toBe('Order queue');
   });

@@ -194,6 +194,27 @@ describe('Session', () => {
       expect(await renewal).toBe('access-3');
     });
 
+    // Browsers show the writes of another tab with a small delay, also inside the lock
+    it.each([
+      ['accepted', () => ({ body: tokens(2), status: 200 })],
+      ['refused', () => ({ body: null, status: 401 })],
+    ])('starts with the newer token when an old one was %s', async (_, answer) => {
+      stored.save({ userId: 'w-1', refreshToken: 'refresh-0' });
+      const started = session.start();
+      const old = await request('/auth/refresh');
+      stored.save({ userId: 'w-1', refreshToken: 'refresh-from-other-tab' });
+      const { body, status } = answer();
+      old.flush(body, { status, statusText: 'Answer' });
+
+      const refresh = await request('/auth/refresh');
+      expect(refresh.request.body).toEqual({ refreshToken: 'refresh-from-other-tab' });
+      refresh.flush(tokens(3));
+      (await request('/auth/me')).flush(WORKER);
+      await started;
+      expect(session.status()).toBe('signed-in');
+      expect(stored.read()?.refreshToken).toBe('refresh-3');
+    });
+
     it('does not bring back a login that was logged out meanwhile', async () => {
       await signIn();
       const renewal = session.renew();

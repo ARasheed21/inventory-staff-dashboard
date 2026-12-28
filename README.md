@@ -11,8 +11,8 @@ Built with Angular 22: signals, Signal Forms, Angular Material, Vitest and Playw
 | Phase | Pages                                                       | State |
 | ----- | ----------------------------------------------------------- | ----- |
 | 1     | Log in, stay logged in, menu by role, log out               | Built |
-| 2     | Order queue, pack an order, mark it as shipped or delivered | Next  |
-| 3     | Paid orders arrive without a reload                         |       |
+| 2     | Order queue, pack an order, mark it as shipped or delivered | Built |
+| 3     | Paid orders arrive without a reload                         | Next  |
 | 4     | Products, photos and stock                                  |       |
 | 5     | All orders and their history                                |       |
 
@@ -51,13 +51,23 @@ The first `npm run e2e` needs `npx playwright install chromium`.
 ```text
 src/app/
   api/        generated from the contract, never edited by hand
-  core/       login, guards, interceptor, menu
+  core/       login, guards, interceptor, menu, error messages
   shared/     small components that every feature may use
   features/   one folder per part of the app, loaded when it is opened
 contracts/    the shared API contract, a Git submodule
 e2e/          journeys against the real backend
 docs/learning what each phase teaches about Angular
 ```
+
+## How packing works
+
+- The queue lists paid orders, oldest first. The list, the page and the open order are in the address.
+- "Mark as shipped" needs every product ticked. The ticks stay on that screen and are not saved.
+- A new status is shown only after the server confirmed it. If a colleague was first, the page says so and loads the
+  order again.
+
+There are no paid orders after a fresh start. Pay for one in the customer app, or run `npm run e2e`, which leaves some
+behind.
 
 ## How the login works
 

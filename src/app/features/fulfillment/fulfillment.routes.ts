@@ -1,15 +1,22 @@
-import { Routes } from '@angular/router';
+import { ActivatedRouteSnapshot, Routes } from '@angular/router';
 
-import { MessagePage } from '../../shared/message-page';
+import { FulfillmentOrders } from './fulfillment-orders';
+import { orderName } from './order-name';
+import { OrderPage } from './order-page';
+import { QueuePage } from './queue-page';
 
 export default [
   {
     path: '',
     title: 'Order queue',
-    component: MessagePage,
-    data: {
-      heading: 'Order queue',
-      text: 'Paid orders that wait to be packed will be listed here. This page comes in phase 2.',
-    },
+    component: QueuePage,
+    providers: [FulfillmentOrders],
+    children: [
+      {
+        path: ':orderId',
+        title: (route: ActivatedRouteSnapshot) => orderName(route.params['orderId']),
+        component: OrderPage,
+      },
+    ],
   },
 ] satisfies Routes;

@@ -1,28 +1,8 @@
-import { expect, Page, test } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 
-const API = 'http://localhost:8080/api';
+import { API, heading, logIn, test } from './support';
 
-async function logIn(page: Page, account: string, password = account): Promise<void> {
-  await page.getByLabel('Username').fill(account);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Log in' }).click();
-}
-
-const heading = (page: Page, name: string) =>
-  expect(page.getByRole('heading', { name })).toBeVisible();
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Main' }).getByRole('link');
-
-// The Content Security Policy blocks without a visible error, so every journey watches for it
-let blocked: string[];
-test.beforeEach(({ page }) => {
-  blocked = [];
-  page.on('console', (message) => {
-    if (message.text().includes('Content Security Policy')) {
-      blocked.push(message.text());
-    }
-  });
-});
-test.afterEach(() => expect(blocked).toEqual([]));
 
 test('a warehouse worker logs in, stays logged in and logs out', async ({ page }) => {
   await page.goto('/');

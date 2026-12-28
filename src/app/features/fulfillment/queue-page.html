@@ -1,0 +1,79 @@
+<section class="queue" [class.behind]="orderIsOpen()" aria-labelledby="queue-heading">
+  <header>
+    <h1 id="queue-heading">Order queue</h1>
+    <button matButton type="button" (click)="refresh()">Refresh</button>
+  </header>
+
+  <nav mat-tab-nav-bar [tabPanel]="panel" aria-label="Lists">
+    @for (item of lists; track item.name) {
+      <a
+        mat-tab-link
+        routerLink="/fulfillment"
+        [queryParams]="item === lists[0] ? {} : { list: item.name }"
+        [active]="item === current()"
+        >{{ item.label }}</a
+      >
+    }
+  </nav>
+
+  <mat-tab-nav-panel #panel>
+    <div class="progress">
+      @if (queue.isLoading()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Loading the queue" />
+      }
+    </div>
+    @if (error(); as text) {
+      <app-error-message [text]="text" (retry)="refresh()" />
+    }
+    @if (shown(); as orders) {
+      @if (orders.content.length) {
+        <mat-nav-list [attr.aria-label]="current().label">
+          @for (order of orders.content; track order.id) {
+            <a
+              mat-list-item
+              [routerLink]="['/fulfillment', order.id]"
+              queryParamsHandling="preserve"
+              routerLinkActive
+              #link="routerLinkActive"
+              [activated]="link.isActive"
+              ariaCurrentWhenActive="page"
+            >
+              <span matListItemTitle>{{ orderName(order.id) }}</span>
+              <span matListItemLine
+                >{{ unitsOf(order) }}, ordered {{ order.createdAt | date: 'MMM d, HH:mm' }}</span
+              >
+            </a>
+          }
+        </mat-nav-list>
+      } @else if (pageNumber() > 1) {
+        <p>This page is empty now.</p>
+        <a
+          matButton="outlined"
+          [routerLink]="[]"
+          [queryParams]="{ page: null }"
+          queryParamsHandling="merge"
+          >Go to the first page</a
+        >
+      } @else {
+        <p>{{ current().empty }}</p>
+      }
+      @if (orders.content.length && orders.total > pageSize) {
+        <mat-paginator
+          [length]="orders.total"
+          [pageIndex]="pageNumber() - 1"
+          [pageSize]="pageSize"
+          hidePageSize
+          (page)="turnTo($event)"
+          aria-label="Pages of the queue"
+        />
+      }
+    }
+  </mat-tab-nav-panel>
+</section>
+
+<div class="order">
+  <router-outlet (activate)="orderIsOpen.set(true)" (deactivate)="orderIsOpen.set(false)" />
+  @if (!orderIsOpen()) {
+    <p class="hint">Choose an order to see what is in it.</p>
+  }
+</div>

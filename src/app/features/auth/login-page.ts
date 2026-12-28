@@ -1,4 +1,3 @@
-import { HttpErrorResponse } from '@angular/common/http';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { form, FormField, FormRoot, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,6 +6,7 @@ import { MatInputModule } from '@angular/material/input';
 import { Router } from '@angular/router';
 
 import { CustomerAccountError, Session } from '../../core/auth/session';
+import { describeError, hasStatus } from '../../core/errors/describe-error';
 
 @Component({
   selector: 'app-login-page',
@@ -59,14 +59,11 @@ function describe(error: unknown): string {
   if (error instanceof CustomerAccountError) {
     return 'This is a customer account. Please use the customer app.';
   }
-  switch (error instanceof HttpErrorResponse ? error.status : undefined) {
-    case 401:
-      return 'The username or password is wrong.';
-    case 429:
-      return 'Too many failed attempts. Please wait a minute and try again.';
-    case 0:
-      return 'The server cannot be reached. Please check your connection and try again.';
-    default:
-      return 'Something went wrong on the server. Please try again.';
+  if (hasStatus(error, 401)) {
+    return 'The username or password is wrong.';
   }
+  if (hasStatus(error, 429)) {
+    return 'Too many failed attempts. Please wait a minute and try again.';
+  }
+  return describeError(error);
 }

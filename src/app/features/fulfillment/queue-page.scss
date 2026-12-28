@@ -1,0 +1,38 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+  gap: var(--spacing-xl);
+  align-items: start;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+h1 {
+  margin: 0;
+}
+
+.progress {
+  height: 4px;
+}
+
+.hint {
+  padding: var(--spacing-xl);
+  text-align: center;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// On a tablet, one thing at a time
+@media (width < 1100px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .queue.behind,
+  .hint {
+    display: none;
+  }
+}

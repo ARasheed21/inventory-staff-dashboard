@@ -1,0 +1,73 @@
+<a matButton class="back" routerLink="/fulfillment" queryParamsHandling="preserve"
+  >Back to the queue</a
+>
+
+@if (loaded.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading the order" />
+}
+@if (notFound()) {
+  <p role="alert">This order does not exist or was never paid.</p>
+} @else if (error()) {
+  <app-error-message [text]="errorText()" (retry)="loaded.reload()" />
+}
+
+@if (order(); as order) {
+  <article>
+    <header>
+      <h2 [title]="order.id">{{ orderName(order.id) }}</h2>
+      <app-status-label [status]="order.status" />
+    </header>
+
+    <ul>
+      @for (item of order.items; track $index) {
+        <li>
+          @if (order.status === 'PAID') {
+            <mat-checkbox
+              [checked]="packed().has($index)"
+              (change)="setPacked($index, $event.checked)"
+              [disabled]="saving()"
+            >
+              <span class="name">{{ item.productName }}</span>
+              <span class="sku">{{ item.sku }}</span>
+            </mat-checkbox>
+          } @else {
+            <span>
+              <span class="name">{{ item.productName }}</span>
+              <span class="sku">{{ item.sku }}</span>
+            </span>
+          }
+          <strong>{{ units(item.quantity) }}</strong>
+        </li>
+      }
+    </ul>
+
+    <h3>Deliver to</h3>
+    <address>
+      @let to = order.shippingAddress;
+      <span>{{ to.street }}</span>
+      <span>{{ to.postalCode }} {{ to.city }}</span>
+      @if (to.state) {
+        <span>{{ to.state }}</span>
+      }
+      <span>{{ country(to.country) }}</span>
+    </address>
+
+    @if (order.status === 'PAID') {
+      <p class="progress" role="status">
+        {{ packed().size }} of {{ order.items.length }} products packed
+      </p>
+      <button
+        matButton="filled"
+        type="button"
+        [disabled]="!allPacked() || saving()"
+        (click)="markAs('shipped')"
+      >
+        Mark as shipped
+      </button>
+    } @else if (order.status === 'SHIPPED') {
+      <button matButton="filled" type="button" [disabled]="saving()" (click)="markAs('delivered')">
+        Mark as delivered
+      </button>
+    }
+  </article>
+}

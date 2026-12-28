@@ -128,13 +128,14 @@ export class Session {
       this.#signOut();
       return null;
     }
+    // False after a logout, and when another tab had just renewed it: its write can become visible here late
     const isStillStored = () => this.#stored.read()?.refreshToken === stored.refreshToken;
     try {
       const tokens = await this.#api.invoke(refresh, {
         body: { refreshToken: stored.refreshToken },
       });
       if (!isStillStored()) {
-        return null; // logged out meanwhile
+        return this.#renewNow();
       }
       this.#stored.save({ userId: stored.userId, refreshToken: tokens.refreshToken });
       this.#accessToken.set(tokens.accessToken);
@@ -143,11 +144,12 @@ export class Session {
       if (!(error instanceof HttpErrorResponse && [400, 401].includes(error.status))) {
         throw error;
       }
-      if (isStillStored()) {
-        this.#stored.clear();
-        this.#signOut();
-        this.#ended.set(true);
+      if (!isStillStored()) {
+        return this.#renewNow();
       }
+      this.#stored.clear();
+      this.#signOut();
+      this.#ended.set(true);
       return null;
     }
   }

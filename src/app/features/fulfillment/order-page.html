@@ -2,9 +2,11 @@
   >Back to the queue</a
 >
 
-@if (loaded.isLoading()) {
-  <mat-progress-bar mode="indeterminate" aria-label="Loading the order" />
-}
+<div class="loading">
+  @if (loaded.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the order" />
+  }
+</div>
 @if (notFound()) {
   <p role="alert">This order does not exist or was never paid.</p>
 } @else if (error()) {

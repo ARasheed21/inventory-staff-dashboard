@@ -8,6 +8,7 @@ import {
   resource,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -52,19 +53,24 @@ export class OrderPage {
   /** From the address. The same page stays when another order is opened. */
   readonly orderId = input.required<string>();
 
+  readonly #revision = signal(0);
   protected readonly loaded = resource({
-    params: () => this.orderId(),
-    loader: ({ params: id }) => this.#orders.get(id),
+    params: () => ({ id: this.orderId(), revision: this.#revision() }),
+    loader: ({ params }) => this.#orders.get(params.id),
   });
   protected readonly order = lastValue(this.loaded, this.orderId);
   protected readonly error = computed(() => this.loaded.error());
   protected readonly notFound = computed(() => hasStatus(this.error(), 404));
   protected readonly errorText = computed(() => describeError(this.error()));
 
-  /** The positions of the packed products. They start again whenever the order is loaded. */
+  /** The positions of the packed products. They start again with another order or status. */
   protected readonly packed = linkedSignal<OrderResponse | undefined, ReadonlySet<number>>({
     source: this.order,
-    computation: () => new Set(),
+    // The page also loads in the background, which must not undo the work of the packer
+    computation: (order, previous) =>
+      previous?.source?.id === order?.id && previous?.source?.status === order?.status
+        ? (previous?.value ?? new Set())
+        : new Set(),
   });
   protected readonly allPacked = computed(() => this.packed().size === this.order()?.items.length);
   readonly #savingId = signal<string | null>(null);
@@ -78,6 +84,10 @@ export class OrderPage {
   constructor() {
     // The login can end while the question is open
     inject(DestroyRef).onDestroy(() => this.#question?.close(false));
+    this.#orders
+      .changes(this.orderId)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.#revision.update((revision) => revision + 1));
   }
 
   protected country(code: string): string {

@@ -28,6 +28,8 @@ test('an admin watches a new order, opens it and sees who changed what', async (
 
   await row.getByRole('link').click();
   await heading(page, nameOf(id));
+  // The demo server takes no real money
+  await expect(page.getByText('Nobody started to pay through Paymob.')).toBeVisible();
   const history = page.getByRole('list', { name: 'Changes' }).getByRole('listitem');
   await expect(history).toHaveCount(2);
   await change(request, id, 'ship', 'warehouse');

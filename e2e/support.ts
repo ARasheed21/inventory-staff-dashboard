@@ -58,7 +58,13 @@ export async function placeOrder(
     data: {
       customerId: 'customer',
       items,
-      shippingAddress: { street: 'Tahrir 1', city: 'Cairo', country: 'EG' },
+      shippingAddress: {
+        street: 'Tahrir 1',
+        city: 'Cairo',
+        country: 'EG',
+        recipientName: 'Mona Ali',
+        phone: '+201001234567',
+      },
     },
   });
   expect(placed.ok(), await placed.text()).toBe(true);

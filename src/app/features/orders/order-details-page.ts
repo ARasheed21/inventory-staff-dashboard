@@ -15,6 +15,7 @@ import { History, HistoryField } from '../../shared/history';
 import { LiveHeading } from '../../shared/live-heading';
 import { orderName } from '../../shared/order-name';
 import { StatusLabel, statusName } from '../../shared/status-label';
+import { OrderPayments } from './order-payments';
 import { Orders } from './orders';
 
 /** Nothing else about an order changes after it was placed. */
@@ -40,6 +41,7 @@ const QUEUES: Partial<Record<string, Record<string, string>>> = {
     LiveHeading,
     MatButtonModule,
     MatProgressBarModule,
+    OrderPayments,
     RouterLink,
     StatusLabel,
   ],
@@ -70,6 +72,19 @@ export class OrderDetailsPage {
   protected readonly history = lastValue(this.loadedHistory, this.orderId);
   protected readonly historyError = computed(() => this.loadedHistory.error());
 
+  protected readonly loadedPayments = resource({
+    params: this.#params,
+    loader: ({ params }) => this.#orders.payments(params.id),
+  });
+  protected readonly payments = lastValue(this.loadedPayments, this.orderId);
+  protected readonly paymentsError = computed(() => this.loadedPayments.error());
+
+  protected readonly loading = computed(
+    () =>
+      this.loadedOrder.isLoading() ||
+      this.loadedHistory.isLoading() ||
+      this.loadedPayments.isLoading(),
+  );
   protected readonly queue = computed(() => QUEUES[this.order()?.status ?? '']);
   protected readonly fields = FIELDS;
   protected readonly orderName = orderName;

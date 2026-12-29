@@ -9,6 +9,7 @@ import { Subject } from 'rxjs';
 
 import { provideApiConfiguration } from '../../api/api-configuration';
 import { AuditEntryResponse } from '../../api/models/audit-entry-response';
+import { OrderPaymentResponse } from '../../api/models/order-payment-response';
 import { OrderResponse } from '../../api/models/order-response';
 import { LiveOrders, LiveState } from '../../core/live/live-orders';
 import ordersRoutes from './orders.routes';
@@ -33,6 +34,32 @@ function order(id: string, status = 'PAID'): OrderResponse {
     reservedUntil: '2026-12-28T09:27:00',
     reservationSecondsRemaining: 0,
     shippingAddress: { street: 'Tahrir 1', city: 'Cairo', postalCode: '11511', country: 'EG' },
+  };
+}
+
+/** A payment with these transactions, each as succeeded or not and what became of its refund. */
+function payment(
+  id: string,
+  status: OrderPaymentResponse['status'],
+  ...results: [
+    succeeded: boolean,
+    refundStatus: 'NONE' | 'DUE' | 'REQUESTED' | 'REFUNDED' | 'STUCK',
+  ][]
+): OrderPaymentResponse {
+  return {
+    id,
+    status,
+    amount: 24,
+    currency: 'EGP',
+    startedAt: '2026-12-28T09:13:00',
+    transactions: results.map(([succeeded, refundStatus], i) => ({
+      id: `${id}-${i + 1}`,
+      succeeded,
+      amount: 24,
+      currency: 'EGP',
+      refundStatus,
+      createdAt: `2026-12-28T09:1${i + 4}:00`,
+    })),
   };
 }
 
@@ -233,11 +260,21 @@ describe('Orders', () => {
       );
     const orderRequest = () => request(`/orders/${FIRST}`);
     const historyRequest = () => request(`/admin/audit/orders/${FIRST}`);
+    const paymentsRequest = () => request(`/admin/orders/${FIRST}/payments`);
+    const payments = () =>
+      [...page().querySelectorAll('app-order-payments li')].map((li) =>
+        li.textContent!.replace(/\s+/g, ' ').trim(),
+      );
 
-    async function open(opened = order(FIRST), history = historyOf(['PENDING', 'mona'])) {
+    async function open(
+      opened = order(FIRST),
+      history = historyOf(['PENDING', 'mona']),
+      paid: OrderPaymentResponse[] = [],
+    ) {
       await harness.navigateByUrl(`/orders/${opened.id}`);
       (await orderRequest()).flush(opened);
       (await historyRequest()).flush(history);
+      (await paymentsRequest()).flush(paid);
       await vi.waitFor(() => expect(entries()).toHaveLength(history.length));
     }
 
@@ -275,6 +312,71 @@ describe('Orders', () => {
       expect(entries()[1]).toContain('Automatic');
     });
 
+    it('shows what was paid, declined and given back', async () => {
+      await open(order(FIRST), undefined, [
+        payment('p1', 'ABANDONED'),
+        payment('p2', 'SUCCEEDED', [false, 'NONE'], [true, 'NONE']),
+        payment('p3', 'SUCCEEDED', [true, 'REFUNDED']),
+      ]);
+
+      expect(payments()).toEqual([
+        expect.stringMatching(/^EGP.?24\.00 ?Dec 28, 2026, 09:13 ?Never finished$/),
+        expect.stringMatching(
+          /^EGP.?24\.00 ?Dec 28, 2026, 09:14 ?Declined ?Paymob transaction p2-1$/,
+        ),
+        expect.stringMatching(/Paid for this order ?Paymob transaction p2-2$/),
+        expect.stringMatching(/Refunded ?Paymob transaction p3-1$/),
+      ]);
+      expect(page().querySelector('.problem')).toBeNull();
+    });
+
+    it.each([
+      ['DUE', 'will be refunded'],
+      ['REQUESTED', 'not confirmed yet'],
+    ] as const)('says how far a refund is: %s', async (status, expected) => {
+      await open(order(FIRST), undefined, [payment('p1', 'SUCCEEDED', [true, status])]);
+
+      expect(payments()[0]).toContain(expected);
+    });
+
+    it('asks for help when a refund did not work', async () => {
+      await open(order(FIRST), undefined, [payment('p1', 'SUCCEEDED', [true, 'STUCK'])]);
+
+      expect(page().querySelector('.problem')!.textContent).toContain('Paymob’s dashboard');
+    });
+
+    it('says so when nobody started to pay', async () => {
+      await open();
+
+      expect(text()).toContain('Nobody started to pay');
+    });
+
+    it('shows the order when only its payments fail, and tries again', async () => {
+      await harness.navigateByUrl(`/orders/${FIRST}`);
+      (await orderRequest()).flush(order(FIRST));
+      (await historyRequest()).flush([]);
+      (await paymentsRequest()).flush(null, ERROR);
+      await see('Something went wrong on the server');
+      expect(text()).toContain('Desk lamp');
+      find('Try again').click();
+
+      (await orderRequest()).flush(order(FIRST));
+      (await historyRequest()).flush([]);
+      (await paymentsRequest()).flush([payment('p1', 'STARTED')]);
+      await see('no money arrived yet');
+    });
+
+    it('says who receives the order', async () => {
+      const opened = order(FIRST);
+      opened.shippingAddress.recipientName = 'Mona Ali';
+      opened.shippingAddress.phone = '+201001234567';
+      await open(opened);
+
+      expect(page().querySelector('address')!.textContent).toMatch(
+        /Mona Ali.*Tahrir 1.*\+201001234567/s,
+      );
+    });
+
     it('says until when an unpaid order is reserved', async () => {
       await open(order(FIRST, 'PENDING'));
 
@@ -295,6 +397,7 @@ describe('Orders', () => {
       await harness.navigateByUrl(`/orders/${FIRST}?status=paid&page=3`);
       (await orderRequest()).flush(order(FIRST));
       (await historyRequest()).flush([]);
+      (await paymentsRequest()).flush([]);
 
       await see('There is no history of this order');
       expect(find('Back to all orders').getAttribute('href')).toBe('/orders?status=paid&page=3');
@@ -305,6 +408,7 @@ describe('Orders', () => {
       changes.next(FIRST);
       (await orderRequest()).flush(order(FIRST, 'SHIPPED'));
       (await historyRequest()).flush(historyOf(['PAID', 'mona'], ['SHIPPED', 'sam']));
+      (await paymentsRequest()).flush([]);
       await vi.waitFor(() => expect(entries()).toHaveLength(2));
       expect(page().querySelector('app-status-label')!.textContent).toContain('Shipped');
 
@@ -323,6 +427,7 @@ describe('Orders', () => {
       const missing = { status: 404, statusText: 'Not Found' };
       (await orderRequest()).flush(null, missing);
       (await historyRequest()).flush(null, missing);
+      (await paymentsRequest()).flush(null, missing);
 
       await see('This order does not exist');
       expect(find('Try again')).toBeUndefined();
@@ -332,12 +437,14 @@ describe('Orders', () => {
       await harness.navigateByUrl(`/orders/${FIRST}`);
       (await orderRequest()).flush(order(FIRST));
       (await historyRequest()).flush(null, ERROR);
+      (await paymentsRequest()).flush([]);
       await see('Something went wrong on the server');
       expect(text()).toContain('Desk lamp');
       find('Try again').click();
 
       (await orderRequest()).flush(order(FIRST));
       (await historyRequest()).flush(historyOf(['PENDING', 'mona']));
+      (await paymentsRequest()).flush([]);
       await vi.waitFor(() => expect(entries()).toHaveLength(1));
     });
   });

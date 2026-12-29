@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: ARasheed21/Inventory-Management-System
-          ref: 0333bdc4602c9c2d3a09e95547600e42a4bdb569
+          ref: 95a4c679fb7cc690032a6dc62ae71465a3431177
           path: backend
 
       - uses: actions/setup-java@v6

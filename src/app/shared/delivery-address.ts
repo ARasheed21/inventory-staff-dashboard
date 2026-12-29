@@ -9,12 +9,18 @@ const COUNTRIES = new Intl.DisplayNames(['en'], { type: 'region' });
   selector: 'app-delivery-address',
   template: `
     <address>
+      @if (address().recipientName) {
+        <span>{{ address().recipientName }}</span>
+      }
       <span>{{ address().street }}</span>
       <span>{{ address().postalCode }} {{ address().city }}</span>
       @if (address().state) {
         <span>{{ address().state }}</span>
       }
       <span>{{ country() }}</span>
+      @if (address().phone) {
+        <span>{{ address().phone }}</span>
+      }
     </address>
   `,
   styles: `

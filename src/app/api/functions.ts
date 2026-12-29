@@ -7,6 +7,12 @@ export type { ProductHistory$Params as ProductHistory$Params } from './fn/audit/
 export { productHistory as productHistory } from './fn/audit/product-history';
 export type { Inventory$Params as Inventory$Params } from './fn/admin-inventory-controller/inventory';
 export { inventory as inventory } from './fn/admin-inventory-controller/inventory';
+export type { OrderPayments$Params as OrderPayments$Params } from './fn/payments/order-payments';
+export { orderPayments as orderPayments } from './fn/payments/order-payments';
+export type { StartPayment$Params as StartPayment$Params } from './fn/payments/start-payment';
+export { startPayment as startPayment } from './fn/payments/start-payment';
+export type { PaymobCallback$Params as PaymobCallback$Params } from './fn/payments/paymob-callback';
+export { paymobCallback as paymobCallback } from './fn/payments/paymob-callback';
 export type { Login$Params as Login$Params } from './fn/authentication/login';
 export { login as login } from './fn/authentication/login';
 export type { Logout$Params as Logout$Params } from './fn/authentication/logout';

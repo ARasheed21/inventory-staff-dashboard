@@ -4,8 +4,10 @@ import { Api } from '../../api/api';
 import { orderHistory } from '../../api/fn/audit/order-history';
 import { getOrder } from '../../api/fn/orders/get-order';
 import { listOrders, ListOrders$Params } from '../../api/fn/orders/list-orders';
+import { orderPayments } from '../../api/fn/payments/order-payments';
 import { AuditEntryResponse } from '../../api/models/audit-entry-response';
 import { OrderListResponse } from '../../api/models/order-list-response';
+import { OrderPaymentResponse } from '../../api/models/order-payment-response';
 import { OrderResponse } from '../../api/models/order-response';
 
 export const PAGE_SIZE = 20;
@@ -27,5 +29,10 @@ export class Orders {
   /** Every change of the order, oldest first. */
   history(id: string): Promise<AuditEntryResponse[]> {
     return this.#api.invoke(orderHistory, { id });
+  }
+
+  /** Every time that the customer started to pay, oldest first. */
+  payments(id: string): Promise<OrderPaymentResponse[]> {
+    return this.#api.invoke(orderPayments, { id });
   }
 }

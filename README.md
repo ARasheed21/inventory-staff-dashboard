@@ -100,6 +100,10 @@ behind.
 - The history of a product is behind the "History" button on its page. A customer who reserves or buys units is in it
   too.
 
+- An open order also lists its payments: what was paid, declined and refunded, with Paymob's transaction numbers.
+  Refunds are automatic. One in red did not work for a day, and has to be made in Paymob's dashboard. The page does not
+  hear about refunds, so reload it to see the latest.
+
 ## Build for a real server
 
 ```sh

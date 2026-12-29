@@ -28,7 +28,13 @@ async function order(request: APIRequestContext, productId: string, quantity: nu
     data: {
       customerId: 'customer',
       items: [{ productId, quantity }],
-      shippingAddress: { street: 'Tahrir 1', city: 'Cairo', country: 'EG' },
+      shippingAddress: {
+        street: 'Tahrir 1',
+        city: 'Cairo',
+        country: 'EG',
+        recipientName: 'Mona Ali',
+        phone: '+201001234567',
+      },
     },
   });
   expect(answer.ok(), await answer.text()).toBe(true);

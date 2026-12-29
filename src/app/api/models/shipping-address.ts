@@ -16,9 +16,19 @@ export interface ShippingAddress {
   country: string;
 
   /**
+   * Phone number of the recipient. Older orders have none
+   */
+  phone?: string;
+
+  /**
    * Postal code
    */
   postalCode?: string;
+
+  /**
+   * Full name of the person who receives the order. Older orders have none
+   */
+  recipientName?: string;
 
   /**
    * State, province or governorate
